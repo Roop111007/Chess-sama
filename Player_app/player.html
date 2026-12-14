@@ -110,7 +110,7 @@ body:has(.play-screen:not(.hidden)) .app-header{display:none}
 .home-screen{min-height:calc(100dvh - 68px);display:flex;flex-direction:column;gap:18px}
 .home-hero{display:flex;flex-direction:column;align-items:stretch;gap:10px;padding:8px 0}
 .continue-button{width:100%;min-height:58px;font-size:19px}.home-hero #resumeinfo,.home-hero #packstatus{text-align:center;margin:0}
-.progress-panel{margin:0}.difficulty-panel{margin-top:auto;padding:4px 0 16px}.difficulty-panel h2{margin:0 0 12px}
+.progress-panel{margin:0}.difficulty-panel{margin-top:auto;padding:4px 0 16px}.difficulty-panel h2{margin:0 0 12px}.choose-button{width:100%;min-height:56px;font-weight:800;font-size:18px}.home-hero #resumeinfo,.home-hero #packstatus{display:none}
 .levelgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:0}.level{min-height:76px;padding:14px}
 .settings-panel{margin-top:0}.settings-panel .row{align-items:flex-start;flex-direction:column}
 .play-screen{width:100%;max-width:none;margin:0;padding:0 8px 12px}
@@ -158,7 +158,7 @@ main:has(.play-screen:not(.hidden)){max-width:none;margin:0;padding:0}
         <div class="metric"><strong id="accuracyStat">—</strong><small>Accuracy</small></div>
       </div>
     </div>
-    <div class="difficulty-panel"><h2>Choose difficulty</h2><div class="levelgrid" id="levelgrid"></div></div>
+    <div class="difficulty-panel"><button id="chooseDifficulty" class="choose-button">Choose difficulty</button><div class="levelgrid hidden" id="levelgrid"></div></div>
     <div id="settingsPanel" class="panel settings-panel hidden">
       <div class="bar"><h2>Settings</h2><button id="closeSettings" class="ghost" aria-label="Close settings">✕</button></div>
       <div class="row">
@@ -209,7 +209,6 @@ main:has(.play-screen:not(.hidden)){max-width:none;margin:0;padding:0}
       <span id="puzzlelabel"></span><span id="rating"></span><span id="sidechip"></span><span id="tasktitle"></span><span id="taskdesc"></span><span id="hinttext"></span>
       <button id="flip"></button><button id="legalhintbtn"></button><button id="solutionbtn"></button><button id="replybtn"></button>
     </div>
-  </section>
   </section>
 </main>
 
@@ -1298,6 +1297,7 @@ const saveSetting = (k, v) => { try { localStorage.setItem('chessforge_' + k, v)
 $('backhome').onclick = () => show('home');
 $('settingsToggle').onclick = () => $('settingsPanel').classList.toggle('hidden');
 $('closeSettings').onclick = () => $('settingsPanel').classList.add('hidden');
+$('chooseDifficulty').onclick = () => $('levelgrid').classList.toggle('hidden');
 $('backlist').onclick = () => openLevel(currentLevel, Math.floor(Math.max(0, currentPuzzleNumber - 1) / PAGE_SIZE));
 $('resume').onclick = async () => {
   for (const level of LEVELS) {
