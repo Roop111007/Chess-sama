@@ -129,9 +129,20 @@ main:has(.play-screen:not(.hidden)){max-width:none;margin:0;padding:0}
 .play-controls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px auto 0;width:100%;max-width:560px}
 .play-controls button{min-height:52px;padding:10px 6px;font-weight:750}
 .play-status{margin:8px auto 0;min-height:0;padding:7px 10px;text-align:center;max-width:560px}
+.play-progress{width:100%;max-width:560px;margin:auto auto 2px;padding:13px 14px 14px;background:linear-gradient(145deg,#17263b,#20344c);border:1px solid #ffffff26;border-radius:16px;box-shadow:0 8px 20px #00000022}
+.play-progress-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+.play-progress-head h2{margin:0;font-size:16px;font-weight:850;color:#f0f5fb}
+.play-progress-head span{font-size:11px;color:#9fb1c5}
+.play-progress-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+.play-progress-item{min-width:0;text-align:center;padding:9px 4px;background:#ffffff0b;border:1px solid #ffffff12;border-radius:11px}
+.play-progress-item strong{display:block;font-size:19px;line-height:1.2;color:#79d8c2;font-weight:900;font-variant-numeric:tabular-nums}
+.play-progress-item small{display:block;margin-top:4px;font-size:10px;line-height:1.15;color:#b8c7d8}
+.play-progress-item .progress-value{color:#f0f5fb}
+@media(max-width:420px){.play-progress{padding:11px 10px 12px}.play-progress-head{margin-bottom:8px}.play-progress-grid{gap:5px}.play-progress-item{padding:8px 2px}.play-progress-item strong{font-size:17px}.play-progress-item small{font-size:9px}}
+
 .play-screen .engine-line{display:none}
 @media(min-width:700px){.play-screen .board-area{max-height:calc(100dvh - 270px)}.play-screen .board{max-height:calc(100dvh - 270px);width:auto;aspect-ratio:1}}
-@media(max-width:420px){main{padding-left:10px;padding-right:10px}.metricgrid{grid-template-columns:repeat(2,1fr)}.play-screen{padding-left:8px;padding-right:8px;gap:8px}.play-screen .board-area{max-width:min(100%,calc(100dvh - 300px))}.play-title{font-size:24px}.play-task{font-size:17px;min-height:88px;margin-top:10px;padding:14px 12px}.play-controls{margin-top:10px}.play-controls button{min-height:50px}}
+@media(max-width:420px){main{padding-left:10px;padding-right:10px}.metricgrid{grid-template-columns:repeat(2,1fr)}.play-screen{padding-left:8px;padding-right:8px;gap:8px}.play-screen .board-area{max-width:min(100%,calc(100dvh - 410px))}.play-title{font-size:24px}.play-task{font-size:17px;min-height:88px;margin-top:10px;padding:14px 12px}.play-controls{margin-top:10px}.play-controls button{min-height:50px}}
 
 </style>
 </head>
@@ -219,6 +230,15 @@ main:has(.play-screen:not(.hidden)){max-width:none;margin:0;padding:0}
       <div class="status play-status hidden" id="status" aria-live="polite">Your move.</div>
       <p class="engine-line" id="engineline">Engine: starting…</p>
     </div>
+    <section class="play-progress" aria-label="Your progress">
+      <div class="play-progress-head"><h2>Your progress</h2><span id="playtotalstats">Training stats</span></div>
+      <div class="play-progress-grid">
+        <div class="play-progress-item"><strong id="playsolvedstat">0</strong><small>Solved</small></div>
+        <div class="play-progress-item"><strong id="playstreakstat">0</strong><small>Current streak</small></div>
+        <div class="play-progress-item"><strong id="playbeststat">0</strong><small>Best streak</small></div>
+        <div class="play-progress-item"><strong class="progress-value" id="playaccuracyStat">—</strong><small>Accuracy</small></div>
+      </div>
+    </section>
     <div class="hidden" aria-hidden="true">
       <span id="puzzlelabel"></span><span id="rating"></span><span id="sidechip"></span><span id="tasktitle"></span><span id="taskdesc"></span><span id="hinttext"></span>
       <button id="backlist"></button><button id="flip"></button><button id="legalhintbtn"></button><button id="solutionbtn"></button><button id="replybtn"></button>
@@ -851,6 +871,11 @@ function drawStats() {
   const total = (stats.solved || 0) + (stats.mistakes || 0);
   $('accuracyStat').textContent = total ? Math.round((stats.solved / total) * 100) + '%' : '—';
   $('totalstats').textContent = `${stats.solved || 0} solved · ${stats.mistakes || 0} mistakes`;
+  $('playsolvedstat').textContent = stats.solved || 0;
+  $('playstreakstat').textContent = stats.streak || 0;
+  $('playbeststat').textContent = stats.best || 0;
+  $('playaccuracyStat').textContent = total ? Math.round((stats.solved / total) * 100) + '%' : '—';
+  $('playtotalstats').textContent = total ? `${total} attempts` : 'Start your first puzzle';
 }
 
 /* =====================================================================
