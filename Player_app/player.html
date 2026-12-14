@@ -149,6 +149,16 @@ main:has(.play-screen:not(.hidden)){max-width:none;margin:0;padding:0}
 @media(min-width:700px){.play-screen .board-area{max-height:calc(100dvh - 270px)}.play-screen .board{max-height:calc(100dvh - 270px);width:auto;aspect-ratio:1}}
 @media(max-width:420px){main{padding-left:10px;padding-right:10px}.metricgrid{grid-template-columns:repeat(2,1fr)}.play-screen{padding-left:8px;padding-right:8px;gap:8px}.play-screen .board-area{max-width:min(100%,calc(100dvh - 330px))}.play-title{font-size:24px}.play-task{font-size:17px;min-height:88px;margin-top:10px;padding:14px 12px}.play-controls{margin-top:10px}.play-controls button{min-height:50px}}
 
+
+.promotion-picker{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;padding:18px;background:#020817d9}
+.promotion-picker.hidden{display:none!important}
+.promotion-card{width:min(100%,390px);padding:22px;background:#17263b;border:1px solid #ffffff35;border-radius:18px;box-shadow:0 20px 70px #000b;text-align:center}
+.promotion-card h2{margin:0 0 4px}.promotion-card p{margin:0 0 16px}
+.promotion-options{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.promotion-options button{min-width:0;padding:10px 3px;display:flex;flex-direction:column;align-items:center;gap:5px;background:#24364f}
+.promotion-options button span{font-family:"Noto Sans Symbols 2","Segoe UI Symbol",sans-serif;font-size:clamp(34px,10vw,48px);line-height:1.1}
+.promotion-options button small{font-size:11px}.promotion-cancel{margin-top:12px;width:100%}
+
 </style>
 </head>
 <body>
@@ -229,6 +239,18 @@ main:has(.play-screen:not(.hidden)){max-width:none;margin:0;padding:0}
         <div class="board" id="board"></div>
       </div>
       <div class="play-task" id="playtask">Find the best move for White</div>
+      <div id="promotionPicker" class="promotion-picker hidden" role="dialog" aria-modal="true" aria-labelledby="promotionTitle">
+        <div class="promotion-card">
+          <h2 id="promotionTitle">Promote pawn</h2><p>Choose the piece you want.</p>
+          <div class="promotion-options">
+            <button type="button" data-promotion="q" aria-label="Promote to queen"><span>♛</span><small>Queen</small></button>
+            <button type="button" data-promotion="r" aria-label="Promote to rook"><span>♜</span><small>Rook</small></button>
+            <button type="button" data-promotion="b" aria-label="Promote to bishop"><span>♝</span><small>Bishop</small></button>
+            <button type="button" data-promotion="n" aria-label="Promote to knight"><span>♞</span><small>Knight</small></button>
+          </div>
+          <button type="button" class="ghost promotion-cancel" id="cancelPromotion">Cancel move</button>
+        </div>
+      </div>
       <div class="play-controls">
         <button class="primary" id="hintbtn">Engine hint</button><button id="resetbtn">Reset</button><button class="primary" id="nextbtn" disabled>Next</button>
       </div>
@@ -1230,11 +1252,36 @@ function onSquareClick(sq) {
   }
 }
 
-function tryPlayerMove(cands) {
+let pendingPromotionMoves = null;
+
+function showPromotionPicker(cands) {
+  pendingPromotionMoves = cands.slice();
+  $('promotionPicker').classList.remove('hidden');
+}
+
+function hidePromotionPicker() {
+  $('promotionPicker').classList.add('hidden');
+  pendingPromotionMoves = null;
+}
+
+function choosePromotion(piece) {
+  if (!pendingPromotionMoves) return;
+  const choices = pendingPromotionMoves;
+  hidePromotionPicker();
+  tryPlayerMove(choices, piece);
+}
+
+function tryPlayerMove(cands, selectedPromotion) {
+  if (cands.some(m => m.promo) && !selectedPromotion) {
+    showPromotionPicker(cands);
+    return;
+  }
   const want = puzzleMoves[solutionIndex];
   const uciOf = m => toUci(m.from) + toUci(m.to) + (m.promo || '');
-  let m = cands.find(x => uciOf(x) === want)
-       || cands.find(x => x.promo === 'q') || cands.find(x => !x.promo) || cands[0];
+  let m = selectedPromotion
+    ? cands.find(x => x.promo === selectedPromotion)
+    : cands.find(x => uciOf(x) === want) || cands.find(x => !x.promo) || cands[0];
+  if (!m) return;
 
   let ok = !!want && uciOf(m).toLowerCase() === want.toLowerCase();
   let mateAlternative = false;
@@ -1415,6 +1462,14 @@ $('solutionbtn').onclick = () => {
   if (next) { engineHL = { from: next.from, to: next.to }; renderBoard(); }
 };
 $('replybtn').onclick = playOpponentReply;
+document.querySelectorAll('[data-promotion]').forEach(button => {
+  button.onclick = () => choosePromotion(button.dataset.promotion);
+});
+$('cancelPromotion').onclick = () => {
+  hidePromotionPicker();
+  selected = -1;
+  renderBoard();
+};
 $('nextbtn').onclick = openNextPuzzle;
 $('boardtheme').onchange = () => { applyBoardTheme(); saveSetting('boardtheme', $('boardtheme').value); };
 $('piecestyle').onchange = () => { pieceStyle = $('piecestyle').value; saveSetting('piecestyle', pieceStyle); renderBoard(); };
