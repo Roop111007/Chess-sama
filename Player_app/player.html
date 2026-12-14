@@ -71,6 +71,9 @@ select{padding:9px}
 .sq.dark{background:var(--dark)}
 .sq.selected{background:var(--sqHint)!important}
 .sq.last::before{content:"";position:absolute;inset:0;background:#f3c96966;pointer-events:none}
+.sq.wrong-from,.sq.wrong-to{background:#f06b6b!important}
+.sq.wrong-from::before,.sq.wrong-to::before{content:"";position:absolute;inset:0;background:#ef444477;pointer-events:none;z-index:0}
+.sq.wrong-to::after{content:"×";position:absolute;right:2px;top:1px;width:22px;height:22px;border-radius:50%;background:#ef4444;color:#fff;font:900 19px/22px system-ui;text-align:center;z-index:3;box-shadow:0 1px 4px #0008}
 .sq.engine-from{box-shadow:inset 0 0 0 3px #79d6bd}
 .sq.engine-to{box-shadow:inset 0 0 0 3px #79d6bd;background-image:linear-gradient(#79d6bd66,#79d6bd66)}
 .sq.hint::after{content:"";position:absolute;width:30%;height:30%;border-radius:50%;background:#0000004d;pointer-events:none}
@@ -534,6 +537,7 @@ let game = null;
 let selected = -1;
 let flipped = false;
 let lastMove = null;
+let wrongMove = null;
 let solutionIndex = 0;
 let waitingForOpponent = false;
 let puzzleSolved = false;
@@ -1093,6 +1097,8 @@ function renderBoard() {
     sq.className = 'sq ' + ((r + c) % 2 === 0 ? 'light' : 'dark');
     if (selected === disp) sq.classList.add('selected');
     if (lastMove && (lastMove.from === disp || lastMove.to === disp)) sq.classList.add('last');
+    if (wrongMove && wrongMove.from === disp) sq.classList.add('wrong-from');
+    if (wrongMove && wrongMove.to === disp) sq.classList.add('wrong-to');
     if (hintTargets.has(disp)) { sq.classList.add('hint'); if (game.b[disp]) sq.classList.add('cap'); }
     if (engineHL && engineHL.from === disp) sq.classList.add('engine-from');
     if (engineHL && engineHL.to === disp) sq.classList.add('engine-to');
@@ -1153,7 +1159,7 @@ function openPuzzle(p, num) {
   $('replybtn').classList.add('hidden');
   $('hinttext').textContent = 'Engine hint shows Stockfish’s best move. Legal moves highlights the selected piece.';
   solutionIndex = 0; waitingForOpponent = false; puzzleSolved = false; usedSolution = false;
-  selected = -1; lastMove = null; hintTargets = new Set(); engineHL = null; engineBest = null;
+  selected = -1; lastMove = null; wrongMove = null; hintTargets = new Set(); engineHL = null; engineBest = null;
   setEvalBar(null, null, 'w');
 
   try {
@@ -1192,7 +1198,7 @@ function openPuzzle(p, num) {
 }
 
 function onSquareClick(sq) {
-  if (!game || !currentPuzzle || waitingForOpponent || puzzleSolved) return;
+  if (!game || !currentPuzzle || waitingForOpponent || puzzleSolved || wrongMove) return;
   const white = game.turn === 'w';
   const piece = game.b[sq];
   engineHL = null;
@@ -1236,8 +1242,27 @@ function tryPlayerMove(cands) {
     putMeta('stats', stats).catch(() => {});
     drawStats();
     sndBad();
-    setStatus('Incorrect. Try again.', 'var(--bad)');
+    // Show the played (incorrect) move on the board, like a chess puzzle review.
+    // Keep input locked while it is visible, then restore the exact position for a retry.
+    const positionBeforeMistake = cloneGame(game);
+    const previousLastMove = lastMove;
+    game = makeMove(game, m);
+    lastMove = m;
+    wrongMove = m;
     renderBoard();
+    setStatus('✕ Incorrect — try again?', 'var(--bad)');
+    const token = puzzleToken;
+    setTimeout(() => {
+      if (token !== puzzleToken || !currentPuzzle || puzzleSolved) return;
+      game = positionBeforeMistake;
+      lastMove = previousLastMove;
+      wrongMove = null;
+      selected = -1;
+      hintTargets = new Set();
+      renderBoard();
+      setStatus('Your move — try another move.');
+      requestAnalysis();
+    }, 1400);
     return;
   }
 
