@@ -19,7 +19,7 @@ header{padding:18px max(18px,calc((100vw - 1120px)/2));display:flex;justify-cont
 .brand{font-weight:900;letter-spacing:.11em;font-size:18px}
 .brand span{color:var(--accent)}
 .tag{font-size:11px;color:var(--muted);letter-spacing:.1em}
-main{max-width:1120px;margin:26px auto;padding:0 16px 50px}
+main{max-width:1120px;margin:18px auto;padding:0 16px 36px}
 .panel{background:linear-gradient(145deg,#17263b,#111a2a);border:1px solid #ffffff19;border-radius:18px;padding:20px;box-shadow:0 18px 55px #0004;margin-bottom:16px}
 h1{font-size:clamp(27px,5vw,42px);line-height:1.08;margin:0 0 10px}
 h2{font-size:21px;margin:0 0 12px}
@@ -104,12 +104,32 @@ select{padding:9px}
 .sidehead{display:flex;align-items:center;gap:8px;margin-bottom:6px}
 .chip{display:inline-block;width:14px;height:14px;border-radius:50%;border:2px solid #fff6}
 .chip.w{background:#fff}.chip.b{background:#161616}
+
+.app-header{padding:12px 18px}.settings-icon{width:44px;height:44px;padding:0;border-radius:50%;font-size:23px}
+.home-screen{min-height:calc(100dvh - 68px);display:flex;flex-direction:column;gap:18px}
+.home-hero{display:flex;flex-direction:column;align-items:stretch;gap:10px;padding:8px 0}
+.continue-button{width:100%;min-height:58px;font-size:19px}.home-hero #resumeinfo,.home-hero #packstatus{text-align:center;margin:0}
+.progress-panel{margin:0}.difficulty-panel{margin-top:auto;padding:4px 0 16px}.difficulty-panel h2{margin:0 0 12px}
+.levelgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:0}.level{min-height:76px;padding:14px}
+.settings-panel{margin-top:0}.settings-panel .row{align-items:flex-start;flex-direction:column}
+.play-screen{width:100%;max-width:none;margin:0;padding:0 8px 12px}
+main:has(.play-screen:not(.hidden)){max-width:none;margin:0;padding:0}
+.play-screen .boardwrap{width:100%;padding:0;background:transparent;border:0;border-radius:0;box-shadow:none}
+.play-screen .board-area{width:100%;max-width:none;grid-template-columns:24px minmax(0,1fr);gap:6px}
+.play-screen .board{width:100%;max-width:none;border-radius:4px}.play-screen .evalbar{width:24px;border-radius:4px}
+.play-controls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+.play-controls button{min-height:52px;padding:10px 6px;font-weight:750}
+.play-status{margin:8px 0 0;min-height:0;padding:7px 10px;text-align:center}
+.play-screen .engine-line{display:none}
+@media(min-width:700px){.play-screen{max-width:min(92vw,900px);margin:0 auto}.play-screen .board-area{max-height:calc(100dvh - 150px)}.play-screen .board{max-height:calc(100dvh - 150px);width:auto;aspect-ratio:1}}
+@media(max-width:420px){main{padding-left:10px;padding-right:10px}.metricgrid{grid-template-columns:repeat(2,1fr)}.play-screen{padding-left:4px;padding-right:4px}}
+
 </style>
 </head>
 <body>
-<header>
+<header class="app-header">
   <div class="brand">♞ CHESS <span>FORGE</span></div>
-  <div class="tag">PUZZLE PLAYER</div>
+  <button id="settingsToggle" class="settings-icon" aria-label="Settings" title="Settings">⚙</button>
 </header>
 
 <main>
@@ -123,27 +143,13 @@ select{padding:9px}
       then visit <code>http://localhost:8080</code>
     </div>
 
-    <div class="panel">
-      <h1>Train beyond your limits.</h1>
-      <p>Easy, Medium and Hard are free. Tough &amp; Unbeatable: 10 free each, the rest requires Premium.</p>
-      <div class="row">
-        <button class="primary" id="resume">Continue training</button>
-        <span class="small muted" id="resumeinfo">Finding your next puzzle…</span>
-      </div>
-      <p class="small muted" id="packstatus" style="margin-bottom:0">Preparing puzzle collection…</p>
+    <div class="home-hero">
+      <button class="primary continue-button" id="resume">Continue training</button>
+      <span class="small muted" id="resumeinfo">Finding your next puzzle…</span>
+      <p class="small muted" id="packstatus" aria-live="polite">Preparing puzzle collection…</p>
     </div>
-
-    <div class="panel">
-      <h2>Membership access</h2>
-      <p id="planstatus">Checking access…</p>
-      <p class="small muted">Basic: Easy, Medium &amp; Hard free · Tough &amp; Unbeatable: 10 free each. Premium unlocks everything.</p>
-    </div>
-
-    <div class="panel">
-      <div class="bar">
-        <h2>Your progress</h2>
-        <span class="small muted" id="totalstats">—</span>
-      </div>
+    <div class="panel progress-panel">
+      <div class="bar"><h2>Your progress</h2><span class="small muted" id="totalstats">—</span></div>
       <div class="metricgrid">
         <div class="metric"><strong id="solvedstat">0</strong><small>Solved</small></div>
         <div class="metric"><strong id="streakstat">0</strong><small>Current streak</small></div>
@@ -151,40 +157,16 @@ select{padding:9px}
         <div class="metric"><strong id="accuracyStat">—</strong><small>Accuracy</small></div>
       </div>
     </div>
-
-    <div class="panel">
-      <div class="bar"><h2>Training settings</h2><span class="small muted">Personalise your board</span></div>
+    <div class="difficulty-panel"><h2>Choose difficulty</h2><div class="levelgrid" id="levelgrid"></div></div>
+    <div id="settingsPanel" class="panel settings-panel hidden">
+      <div class="bar"><h2>Settings</h2><button id="closeSettings" class="ghost" aria-label="Close settings">✕</button></div>
       <div class="row">
         <label class="setting"><input type="checkbox" id="hints" checked> Hints enabled</label>
         <label class="setting"><input type="checkbox" id="auto" checked> Auto-play opponent replies</label>
         <label class="setting"><input type="checkbox" id="sound" checked> Sound effects</label>
-        <label class="setting">Board
-          <select id="boardtheme">
-            <option value="classic">Classic</option>
-            <option value="forest">Forest</option>
-            <option value="midnight">Midnight</option>
-            <option value="wood">Wood</option>
-          </select>
-        </label>
-        <label class="setting">Pieces
-          <select id="piecestyle">
-            <option value="classic">Classic</option>
-            <option value="bold">Bold</option>
-            <option value="outline">Outline</option>
-            <option value="soft">Soft</option>
-          </select>
-        </label>
+        <label class="setting">Board <select id="boardtheme"><option value="classic">Classic</option><option value="forest">Forest</option><option value="midnight">Midnight</option><option value="wood">Wood</option></select></label>
+        <label class="setting">Pieces <select id="piecestyle"><option value="classic">Classic</option><option value="bold">Bold</option><option value="outline">Outline</option><option value="soft">Soft</option></select></label>
       </div>
-      <div class="row" style="margin-top:14px">
-        <button class="ghost" id="reloadbtn">Force reload puzzles</button>
-        <span class="small muted">Clears the local puzzle cache and downloads it again. Your progress is kept.</span>
-      </div>
-    </div>
-
-    <div class="panel">
-      <h2>Choose difficulty</h2>
-      <p class="small muted">Five rating bands. Each level has a numbered progression.</p>
-      <div class="levelgrid" id="levelgrid"></div>
     </div>
   </section>
 
@@ -210,43 +192,23 @@ select{padding:9px}
   </section>
 
   <!-- PLAY -->
-  <section id="play" class="hidden">
-    <div class="bar">
-      <button class="ghost" id="backlist">← Puzzle list</button>
-      <div class="muted small" id="puzzlelabel"></div>
-    </div>
-    <div class="game">
-      <div class="boardwrap">
-        <div class="board-area">
-          <div class="evalbar" id="evalbar" title="Engine evaluation (White's perspective)">
-            <div class="fill" id="evalfill"></div>
-            <div class="score" id="evalscore">—</div>
-          </div>
-          <div class="board" id="board"></div>
-        </div>
-        <div class="row" style="justify-content:space-between;margin-top:10px">
-          <button id="flip" class="ghost">⇅ Flip board</button>
-          <span class="small muted" id="rating"></span>
-        </div>
-        <p class="engine-line" id="engineline">Engine: starting…</p>
+  <section id="play" class="hidden play-screen">
+    <div class="boardwrap">
+      <div class="board-area">
+        <div class="evalbar" id="evalbar" title="Engine evaluation"><div class="fill" id="evalfill"></div><div class="score" id="evalscore">—</div></div>
+        <div class="board" id="board"></div>
       </div>
-      <div class="panel sidepanel">
-        <div class="sidehead"><span class="chip" id="sidechip"></span><h2 id="tasktitle" style="margin:0">Solve the puzzle</h2></div>
-        <p id="taskdesc">Find the best continuation.</p>
-        <div class="status" id="status">Your move.</div>
-        <div class="row">
-          <button class="primary" id="hintbtn">Engine hint</button>
-          <button id="legalhintbtn" class="ghost">Legal moves</button>
-          <button id="resetbtn">Reset</button>
-        </div>
-        <div class="row" style="margin-top:9px">
-          <button id="solutionbtn" class="ghost">Show solution</button>
-          <button id="replybtn" class="ghost hidden">Play opponent reply</button>
-          <button id="nextbtn" class="primary" disabled>Next puzzle →</button>
-        </div>
-        <p class="small muted" id="hinttext">Engine hint shows Stockfish’s best move. Legal moves highlights the selected piece.</p>
+      <div class="play-controls">
+        <button class="primary" id="hintbtn">Engine hint</button><button id="resetbtn">Reset</button><button class="primary" id="nextbtn" disabled>Next</button>
       </div>
+      <div class="status play-status" id="status" aria-live="polite">Your move.</div>
+      <p class="engine-line" id="engineline">Engine: starting…</p>
     </div>
+    <div class="hidden" aria-hidden="true">
+      <span id="puzzlelabel"></span><span id="rating"></span><span id="sidechip"></span><span id="tasktitle"></span><span id="taskdesc"></span><span id="hinttext"></span>
+      <button id="flip"></button><button id="legalhintbtn"></button><button id="solutionbtn"></button><button id="replybtn"></button>
+    </div>
+  </section>
   </section>
 </main>
 
@@ -525,7 +487,7 @@ function moveFromUci(g, uci) {
  * ===================================================================== */
 let db = null;
 let catalog = null;
-let currentPlan = 'Basic';
+let currentPlan = 'Free';
 let listPage = 0;
 let levelCounts = Object.create(null);
 let pieceStyle = 'classic';
@@ -659,7 +621,7 @@ function rawCountLevel(level) {
 }
 async function countLevel(level) {
   const n = await rawCountLevel(level);
-  return currentPlan === 'Basic' ? Math.min(n, basicLimitForLevel(level)) : n;
+  return n;
 }
 
 /** One page of puzzles in difficulty order (batch by batch, easiest first inside each batch). */
@@ -668,7 +630,7 @@ function getLevelPage(level, page, pageSize = PAGE_SIZE) {
     const index = storeTx(STORE).index('levelDifficulty');
     const range = IDBKeyRange.bound([level, -Infinity, ''], [level, Infinity, '￿']);
     const offset = Math.max(0, page) * pageSize;
-    const limit = currentPlan === 'Basic' ? basicLimitForLevel(level) : Infinity;
+    const limit = Infinity;
     const rows = [];
     let advanced = offset === 0;
     let position = 0;
@@ -698,28 +660,8 @@ function clearPuzzleStore() {
 /* =====================================================================
  *  Access control
  * ===================================================================== */
-async function getVerifiedPlan() {
-  try {
-    const response = await fetch('./api/entitlement', { cache: 'no-store', credentials: 'include' });
-    if (response.ok && (response.headers.get('content-type') || '').includes('json')) {
-      const value = await response.json();
-      if (value && value.active === true && ['Premium', 'Ultimate'].includes(value.plan)) return value.plan;
-    }
-  } catch (e) { /* offline or not configured → Basic */ }
-  return 'Basic';
-}
-
-function basicLimitForLevel(level) {
-  if (level === 'Easy' || level === 'Medium' || level === 'Hard') return Infinity;
-  if (level === 'Tough' || level === 'Unbeatable') return 10;
-  return 0;
-}
-
-function updatePlanText() {
-  $('planstatus').textContent = currentPlan === 'Basic'
-    ? 'Basic · Easy, Medium & Hard: all · Tough & Unbeatable: 10 free each'
-    : `${currentPlan} · Full puzzle collection unlocked.`;
-}
+function basicLimitForLevel() { return Infinity; }
+function updatePlanText() { /* All puzzle tiers are free. */ }
 
 /* =====================================================================
  *  Puzzle data download / import
@@ -1353,6 +1295,8 @@ const saveSetting = (k, v) => { try { localStorage.setItem('chessforge_' + k, v)
  *  Event bindings
  * ===================================================================== */
 $('backhome').onclick = () => show('home');
+$('settingsToggle').onclick = () => $('settingsPanel').classList.toggle('hidden');
+$('closeSettings').onclick = () => $('settingsPanel').classList.add('hidden');
 $('backlist').onclick = () => openLevel(currentLevel, Math.floor(Math.max(0, currentPuzzleNumber - 1) / PAGE_SIZE));
 $('resume').onclick = async () => {
   for (const level of LEVELS) {
@@ -1398,17 +1342,7 @@ $('nextbtn').onclick = openNextPuzzle;
 $('boardtheme').onchange = () => { applyBoardTheme(); saveSetting('boardtheme', $('boardtheme').value); };
 $('piecestyle').onchange = () => { pieceStyle = $('piecestyle').value; saveSetting('piecestyle', pieceStyle); renderBoard(); };
 for (const id of ['hints', 'auto', 'sound']) $(id).onchange = () => saveSetting(id, $(id).checked ? '1' : '0');
-$('reloadbtn').onclick = async () => {
-  try {
-    await clearPuzzleStore();
-    await putMeta('downloaded_data_batches', []);
-    await putMeta('release_pack_id', null);
-    levelCounts = Object.create(null);
-    await bootstrapPack();
-    await drawLevels();
-    syncPuzzleBatches();
-  } catch (e) { $('packstatus').textContent = 'Reload failed: ' + (e.message || e); }
-};
+
 
 /* =====================================================================
  *  Init
@@ -1421,7 +1355,7 @@ async function init() {
     await openDB();
     stats = Object.assign(stats, (await getMeta('stats')) || {});
     drawStats();
-    currentPlan = await getVerifiedPlan();
+    currentPlan = 'Free';
     updatePlanText();
     await bootstrapPack();
     await drawLevels();
