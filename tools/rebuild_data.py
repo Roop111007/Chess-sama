@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Rebuild Chess Forge puzzle batches:
+Rebuild Chess-sama puzzle batches:
   * removes duplicate puzzles (many batch files in the repo are byte-identical copies),
   * sorts every level globally from easiest to hardest, so "puzzle 1, 2, 3 ..." is a real
     difficulty progression and the first batches are the easiest,
