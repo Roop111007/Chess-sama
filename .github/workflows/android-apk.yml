@@ -159,8 +159,10 @@ jobs:
           }
           EOF
 
-      - name: Build debug APK
+      - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
 
       - name: Assemble APK
         working-directory: android-app
