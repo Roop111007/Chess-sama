@@ -1,4 +1,4 @@
-name: Deploy Chess Forge
+name: Deploy Chess-sama
 
 on:
   push:
