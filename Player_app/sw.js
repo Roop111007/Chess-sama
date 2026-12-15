@@ -1,9 +1,9 @@
-// Chess Forge service worker.
+// Chess-sama service worker.
 // - App shell + engine files: network-first, cached copy used when offline.
 // - Puzzle batches (Data/puzzles-batch-*.json, ~1.2 MB each, 118 files) are NOT cached here:
 //   the app stores them in IndexedDB, so caching them again would double the storage use.
 // - Anything under /api/ is never touched.
-const CACHE = 'chess-forge-player-v5';
+const CACHE = 'chess-sama-player-v6';
 
 const FILES = [
   './',
