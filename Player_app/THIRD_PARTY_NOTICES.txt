@@ -1,4 +1,4 @@
-Chess Forge third-party notices
+Chess-sama third-party notices
 
 Stockfish.js 19 (Lite, single-threaded WebAssembly)
 - Bundled in the stockfish/ folder (stockfish-19-lite-single.js and .wasm) and served from the
@@ -15,5 +15,5 @@ Lichess puzzle database
 - Source: https://database.lichess.org/
 - The Data/ folder contains puzzles generated from that CSV.
 
-Chess Forge application code
+Chess-sama application code
 - HTML/CSS/JavaScript player and Python CSV import tooling are provided.
