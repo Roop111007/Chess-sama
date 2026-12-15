@@ -23,7 +23,7 @@ the Player_app folder. Then open the HTTPS URL -> browser menu -> Install app.
 
 FOLDER LAYOUT (names are case-sensitive on Linux and most hosts)
 -----------------------------------------------------------------
-  player.html          main app
+  player.html          main Chess-sama app
   index.html           redirect to player.html
   sw.js                service worker (app shell + engine cache, NOT the puzzle batches)
   manifest.webmanifest PWA manifest
@@ -61,4 +61,4 @@ NOTES
 - Several batch files in Data/ are exact duplicates of other batches (006=069, 051-062 =
   063-067 and 070-076). The player skips duplicate puzzle ids automatically. You can delete
   the duplicate files and regenerate catalog.json to save hosting space.
-- Chess_Forge_Content_Studio.html at the repo root is a placeholder and is not used.
+- The old content-studio placeholder is not part of the Chess-sama player app.
