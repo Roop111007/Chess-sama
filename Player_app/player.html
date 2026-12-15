@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b1220">
-<meta name="description" content="Chess Forge puzzle player">
+<meta name="description" content="Chess-sama puzzle player">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
-<title>Chess Forge — Chess Puzzle Player</title>
+<title>Chess-sama — Chess Puzzle Player</title>
 <style>
 :root{
   --bg:#0b1220; --panel:#141e30; --panel2:#1d2b42; --text:#eef3fb; --muted:#9eacc2;
@@ -228,7 +228,7 @@ main:has(.play-screen:not(.hidden)){max-width:none;margin:0;padding:0}
 
   <!-- PLAY -->
   <section id="play" class="hidden play-screen">
-    <div class="play-top"><h1 class="play-title">♞ CHESSFORGE</h1></div>
+    <div class="play-top"><h1 class="play-title">♞ Chess-sama</h1></div>
     <div class="play-homebar">
       <button class="play-homebtn" id="playhome" aria-label="Home">← Home</button>
       <div class="play-count" id="playcount">Puzzle 1</div>
@@ -629,7 +629,7 @@ function openDB() {
     };
     req.onsuccess = () => { db = req.result; resolve(); };
     req.onerror = () => reject(req.error);
-    req.onblocked = () => reject(new Error('Database upgrade blocked – close other Chess Forge tabs.'));
+    req.onblocked = () => reject(new Error('Database upgrade blocked – close other Chess-sama tabs.'));
   });
 }
 const storeTx = (name, mode = 'readonly') => db.transaction(name, mode).objectStore(name);
