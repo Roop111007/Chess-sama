@@ -1,4 +1,4 @@
-CHESS FORGE — PLAYER APP (v5)
+CHESS-SAMA — PLAYER APP (v5)
 
 HOW TO RUN LOCALLY (required)
 -----------------------------
