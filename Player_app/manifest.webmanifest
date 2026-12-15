@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "Chess Forge",
-  "short_name": "Chess Forge",
-  "description": "Chess Forge puzzle player with monthly Basic puzzle unlocks and full-library membership access.",
+  "name": "Chess-sama",
+  "short_name": "Chess-sama",
+  "description": "Chess-sama puzzle player with monthly Basic puzzle unlocks and full-library membership access.",
   "start_url": "./player.html",
   "scope": "./",
   "display": "standalone",
