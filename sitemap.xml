@@ -3,4 +3,8 @@
   <url>
     <loc>https://playmychess.vercel.app/</loc>
   </url>
+  <url>
+    <loc>https://playmychess.vercel.app/Player_app/player.html</loc>
+  </url>
 </urlset>
+
