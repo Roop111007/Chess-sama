@@ -56,20 +56,23 @@ jobs:
           npx cap add android
 
           # Use the Chess-sama artwork for the installed Android launcher icon.
-          ICON="www/icons/icon-512.png"
-          test -s "$ICON"
+          # Read the icon directly from the checked-out source tree instead of
+          # relying on the copied Capacitor webDir. This also makes failures explicit.
+          ICON_SOURCE="Player_app/icons/icon-512.png"
+          echo "Checking launcher icon source: $ICON_SOURCE"
+          ls -l "$ICON_SOURCE"
+          test -s "$ICON_SOURCE"
+
           for density in mdpi hdpi xhdpi xxhdpi xxxhdpi; do
             RES="android/app/src/main/res/mipmap-$density"
             mkdir -p "$RES"
-            cp "$ICON" "$RES/ic_launcher.png"
-            cp "$ICON" "$RES/ic_launcher_round.png"
-            cp "$ICON" "$RES/ic_launcher_foreground.png"
+            cp "$ICON_SOURCE" "$RES/ic_launcher.png"
+            cp "$ICON_SOURCE" "$RES/ic_launcher_round.png"
           done
 
-          # Put the artwork in an unscaled drawable resource for adaptive icons.
-          # Android resolves adaptive-icon foregrounds more reliably from drawable.
+          # Adaptive icon foreground uses the same supplied Chess-sama artwork.
           mkdir -p android/app/src/main/res/drawable-nodpi
-          cp "$ICON" android/app/src/main/res/drawable-nodpi/ic_launcher_foreground.png
+          cp "$ICON_SOURCE" android/app/src/main/res/drawable-nodpi/ic_launcher_foreground.png
           mkdir -p android/app/src/main/res/mipmap-anydpi-v26
           mkdir -p android/app/src/main/res/values
           cat > android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml <<'EOF'
