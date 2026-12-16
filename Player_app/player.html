@@ -88,8 +88,8 @@ select{padding:9px}
 /* Force piece colours after glyph rasterisation. Some older Android/Samsung
    browsers auto-darken Unicode symbols and ignore text-fill colours; filters
    normalise the rendered glyph pixels so both sides remain distinguishable. */
-.piece.w{color:#fff;-webkit-text-fill-color:#fff;forced-color-adjust:none;filter:brightness(0) invert(1) drop-shadow(0 0 1px #000) drop-shadow(0 1px 2px #000)}
-.piece.b{color:#161616;-webkit-text-fill-color:#161616;forced-color-adjust:none;filter:brightness(0) drop-shadow(0 0 1px #fff9)}
+.piece.w{color:#fff;-webkit-text-fill-color:#fff;forced-color-adjust:none;filter:none;text-shadow:0 1px 2px #0009}
+.piece.b{color:#161616;-webkit-text-fill-color:#161616;forced-color-adjust:none;filter:none;text-shadow:0 0 1px #fff,0 1px 1px #fff8}
 /* Piece styles use deliberately visible differences so they remain
    distinguishable on older Android/Samsung browsers as well. */
 .board.piece-classic .piece{font-weight:400;opacity:1;transform:scale(1)}
@@ -102,8 +102,8 @@ select{padding:9px}
   -webkit-text-stroke:1.4px #fff;
   text-shadow:-1px 0 #fff,1px 0 #fff,0 -1px #fff,0 1px #fff;
 }
-.board.piece-soft .piece.w{opacity:.58!important;transform:scale(.88)!important;filter:brightness(0) invert(1) drop-shadow(0 1px 1px #0005)}
-.board.piece-soft .piece.b{opacity:.58!important;transform:scale(.88)!important;filter:brightness(0) drop-shadow(0 1px 1px #0005)}
+.board.piece-soft .piece.w{opacity:.58!important;transform:scale(.88)!important;filter:none!important;text-shadow:0 1px 1px #0005}
+.board.piece-soft .piece.b{opacity:.58!important;transform:scale(.88)!important;filter:none!important;text-shadow:0 1px 1px #fff5}
 .coords{position:absolute;font:600 10px/1 system-ui,sans-serif;pointer-events:none;z-index:2}
 .sq.light .coords{color:var(--dark)}
 .sq.dark .coords{color:var(--light)}
@@ -1144,6 +1144,8 @@ const GLYPH = { k: '♚', q: '♛', r: '♜', b: '♝', n: '♞', p: '♟' };
 const glyphFor = p => GLYPH[p.toLowerCase()] + '︎'; // FE0E = force text (not emoji) presentation
 
 const boardCells = [];
+let suppressBoardClickUntil = 0;
+let lastAnimatedMoveKey = '';
 
 function renderBoard() {
   const board = $('board');
@@ -1172,7 +1174,18 @@ function renderBoard() {
       markerNode.textContent = '×';
       markerNode.setAttribute('aria-label', 'Incorrect move');
       sq.append(pieceNode, rankNode, fileNode, markerNode);
-      sq.onclick = () => onSquareClick(flipped ? 63 - i : i);
+      // Handle touch on pointerdown so the board responds immediately,
+      // rather than waiting for the browser's synthesized click event.
+      sq.onpointerdown = ev => {
+        if (ev.pointerType !== 'touch') return;
+        ev.preventDefault();
+        suppressBoardClickUntil = Date.now() + 500;
+        onSquareClick(flipped ? 63 - i : i);
+      };
+      sq.onclick = ev => {
+        if (Date.now() < suppressBoardClickUntil) return;
+        onSquareClick(flipped ? 63 - i : i);
+      };
       boardCells.push({ sq, pieceNode, rankNode, fileNode, markerNode, i });
       fragment.appendChild(sq);
     }
@@ -1203,6 +1216,32 @@ function renderBoard() {
     rankNode.textContent = dc === 0 ? String(flipped ? dr + 1 : 8 - dr) : '';
     fileNode.textContent = dr === 7 ? String.fromCharCode(97 + (flipped ? 7 - dc : dc)) : '';
     markerNode.style.display = wrongMove && wrongMove.to === disp ? 'flex' : 'none';
+  }
+
+  // Animate only when the actual move changes; selection/highlight redraws
+  // must not replay the previous move.
+  if (lastMove && typeof boardCells[0].sq.animate === 'function') {
+    const moveKey = puzzleToken + ':' + lastMove.from + ':' + lastMove.to + ':' + (lastMove.promo || '');
+    if (moveKey !== lastAnimatedMoveKey) {
+      const source = boardCells.find(cell => (flipped ? 63 - cell.i : cell.i) === lastMove.from);
+      const destination = boardCells.find(cell => (flipped ? 63 - cell.i : cell.i) === lastMove.to);
+      if (source && destination) {
+        const fromRect = source.sq.getBoundingClientRect();
+        const toRect = destination.sq.getBoundingClientRect();
+        const dx = fromRect.left - toRect.left;
+        const dy = fromRect.top - toRect.top;
+        const movingPiece = destination.pieceNode;
+        if (movingPiece.textContent) {
+          try {
+            movingPiece.animate(
+              [{ translate: dx + 'px ' + dy + 'px' }, { translate: '0px 0px' }],
+              { duration: 170, easing: 'cubic-bezier(.2,.75,.25,1)' }
+            );
+          } catch (_) {}
+        }
+      }
+      lastAnimatedMoveKey = moveKey;
+    }
   }
 }
 
