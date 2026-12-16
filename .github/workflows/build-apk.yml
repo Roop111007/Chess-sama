@@ -66,15 +66,17 @@ jobs:
             cp "$ICON" "$RES/ic_launcher_foreground.png"
           done
 
-          # Capacitor creates Android 8+ adaptive icons. Replace those too,
-          # otherwise Android may continue displaying the generated default.
+          # Put the artwork in an unscaled drawable resource for adaptive icons.
+          # Android resolves adaptive-icon foregrounds more reliably from drawable.
+          mkdir -p android/app/src/main/res/drawable-nodpi
+          cp "$ICON" android/app/src/main/res/drawable-nodpi/ic_launcher_foreground.png
           mkdir -p android/app/src/main/res/mipmap-anydpi-v26
           mkdir -p android/app/src/main/res/values
           cat > android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml <<'EOF'
           <?xml version="1.0" encoding="utf-8"?>
           <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
             <background android:drawable="@color/ic_launcher_background"/>
-            <foreground android:drawable="@mipmap/ic_launcher_foreground"/>
+            <foreground android:drawable="@drawable/ic_launcher_foreground"/>
           </adaptive-icon>
           EOF
           cp android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
@@ -84,6 +86,29 @@ jobs:
             <color name="ic_launcher_background">#0B1220</color>
           </resources>
           EOF
+
+          # Explicitly point the installed application at these resources.
+          MANIFEST="android/app/src/main/AndroidManifest.xml"
+          python - <<'PY'
+          from pathlib import Path
+          import re
+          p = Path("android/app/src/main/AndroidManifest.xml")
+          s = p.read_text()
+          s, count = re.subn(
+              r'<application\\b([^>]*)>',
+              lambda m: '<application' + re.sub(
+                  r'\\s+android:(?:icon|roundIcon)="[^"]*"',
+                  '',
+                  m.group(1)
+              ) + ' android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher_round">',
+              s,
+              count=1
+          )
+          if count != 1:
+              raise SystemExit("Could not find the application tag in AndroidManifest.xml")
+          p.write_text(s)
+          PY
+          grep -n 'android:icon\|android:roundIcon' "$MANIFEST"
 
       - name: Build debug APK
         run: |
