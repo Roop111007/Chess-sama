@@ -95,6 +95,8 @@ jobs:
               <application
                   android:allowBackup="false"
                   android:label="Chess-sama"
+                  android:icon="@mipmap/ic_launcher"
+                  android:roundIcon="@mipmap/ic_launcher_round"
                   android:usesCleartextTraffic="false"
                   android:theme="@android:style/Theme.Material.Light.NoActionBar">
                   <activity
@@ -158,6 +160,18 @@ jobs:
               }
           }
           EOF
+
+      - name: Install Chess-sama launcher icons
+        run: |
+          set -euo pipefail
+          ICON="Player_app/icons/icon-512.png"
+          test -s "$ICON"
+          for density in mdpi hdpi xhdpi xxhdpi xxxhdpi; do
+            RES="android-app/app/src/main/res/mipmap-$density"
+            mkdir -p "$RES"
+            cp "$ICON" "$RES/ic_launcher.png"
+            cp "$ICON" "$RES/ic_launcher_round.png"
+          done
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
