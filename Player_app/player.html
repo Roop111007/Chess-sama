@@ -166,6 +166,27 @@ main:has(.play-screen:not(.hidden)){max-width:none;margin:0;padding:0}
 .promotion-options button span{font-family:"Noto Sans Symbols 2","Segoe UI Symbol",sans-serif;font-size:clamp(34px,10vw,48px);line-height:1.1}
 .promotion-options button small{font-size:11px}.promotion-cancel{margin-top:12px;width:100%}
 
+
+/* Responsive board sizing: on phones give the full available width to the
+   8x8 board instead of reserving a narrow evaluation-bar column. */
+@media(max-width:860px){
+  .play-screen .board-area{
+    grid-template-columns:minmax(0,1fr);
+    max-width:min(100%,560px);
+  }
+  .play-screen .evalbar{display:none}
+  .play-screen .board{width:100%;max-height:none}
+}
+/* Do not shrink the board based on viewport height; let the page scroll
+   naturally on shorter phones and landscape screens. */
+@media(min-width:700px){
+  .play-screen .board-area{max-height:none}
+  .play-screen .board{max-height:none;width:100%}
+}
+@media(max-width:420px){
+  .play-screen .board-area{max-width:min(100%,560px)}
+}
+
 </style>
 </head>
 <body>
