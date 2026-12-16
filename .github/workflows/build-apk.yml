@@ -56,7 +56,7 @@ jobs:
           npx cap add android
 
           # Use the Chess-sama artwork for the installed Android launcher icon.
-          ICON="www/icons/icon-512.png"
+          ICON="www/icons/icon-192.png"
           test -s "$ICON"
           for density in mdpi hdpi xhdpi xxhdpi xxxhdpi; do
             RES="android/app/src/main/res/mipmap-$density"
