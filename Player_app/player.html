@@ -1143,55 +1143,66 @@ function applyBoardTheme() {
 const GLYPH = { k: '♚', q: '♛', r: '♜', b: '♝', n: '♞', p: '♟' };
 const glyphFor = p => GLYPH[p.toLowerCase()] + '︎'; // FE0E = force text (not emoji) presentation
 
+const boardCells = [];
+
 function renderBoard() {
   const board = $('board');
-  board.innerHTML = '';
   board.classList.remove('piece-classic', 'piece-bold', 'piece-outline', 'piece-soft');
   board.classList.add('piece-' + pieceStyle);
+
+  // Create the 64 square elements only once. Rebuilding the entire board on
+  // every tap forces WebView to recalculate layout and repaint all 64 cells.
+  if (boardCells.length === 0) {
+    const fragment = document.createDocumentFragment();
+    for (let i = 0; i < 64; i++) {
+      const sq = document.createElement('div');
+      sq.className = 'sq';
+      const pieceNode = document.createElement('span');
+      pieceNode.className = 'piece';
+      const rankNode = document.createElement('span');
+      rankNode.className = 'coords';
+      rankNode.style.left = '3px';
+      rankNode.style.top = '2px';
+      const fileNode = document.createElement('span');
+      fileNode.className = 'coords';
+      fileNode.style.right = '3px';
+      fileNode.style.bottom = '2px';
+      const markerNode = document.createElement('span');
+      markerNode.className = 'wrong-marker';
+      markerNode.textContent = '×';
+      markerNode.setAttribute('aria-label', 'Incorrect move');
+      sq.append(pieceNode, rankNode, fileNode, markerNode);
+      sq.onclick = () => onSquareClick(flipped ? 63 - i : i);
+      boardCells.push({ sq, pieceNode, rankNode, fileNode, markerNode, i });
+      fragment.appendChild(sq);
+    }
+    board.appendChild(fragment);
+  }
+
   if (!game) return;
 
-  for (let i = 0; i < 64; i++) {
-    const disp = flipped ? 63 - i : i;           // actual square drawn at display position i
-    const dr = Math.floor(i / 8), dc = i % 8;    // display row / column
+  for (const cell of boardCells) {
+    const { sq, pieceNode, rankNode, fileNode, markerNode, i } = cell;
+    const disp = flipped ? 63 - i : i;
+    const dr = Math.floor(i / 8), dc = i % 8;
     const r = Math.floor(disp / 8), c = disp % 8;
-    const sq = document.createElement('div');
-    sq.className = 'sq ' + ((r + c) % 2 === 0 ? 'light' : 'dark');
-    if (selected === disp) sq.classList.add('selected');
-    if (lastMove && (lastMove.from === disp || lastMove.to === disp)) sq.classList.add('last');
-    if (wrongMove && wrongMove.from === disp) sq.classList.add('wrong-from');
-    if (wrongMove && wrongMove.to === disp) sq.classList.add('wrong-to');
-    if (hintTargets.has(disp)) { sq.classList.add('hint'); if (game.b[disp]) sq.classList.add('cap'); }
-    if (engineHL && engineHL.from === disp) sq.classList.add('engine-from');
-    if (engineHL && engineHL.to === disp) sq.classList.add('engine-to');
-
     const piece = game.b[disp];
-    if (piece) {
-      const g = document.createElement('span');
-      g.className = 'piece ' + (isWhite(piece) ? 'w' : 'b');
-      g.textContent = glyphFor(piece);
-      sq.appendChild(g);
-    }
-    if (dc === 0) {
-      const co = document.createElement('span');
-      co.className = 'coords'; co.style.left = '3px'; co.style.top = '2px';
-      co.textContent = flipped ? (dr + 1) : (8 - dr);
-      sq.appendChild(co);
-    }
-    if (dr === 7) {
-      const co = document.createElement('span');
-      co.className = 'coords'; co.style.right = '3px'; co.style.bottom = '2px';
-      co.textContent = String.fromCharCode(97 + (flipped ? 7 - dc : dc));
-      sq.appendChild(co);
-    }
-    if (wrongMove && wrongMove.to === disp) {
-      const marker = document.createElement('span');
-      marker.className = 'wrong-marker';
-      marker.textContent = '×';
-      marker.setAttribute('aria-label', 'Incorrect move');
-      sq.appendChild(marker);
-    }
-    sq.onclick = () => onSquareClick(disp);
-    board.appendChild(sq);
+
+    let classes = 'sq ' + ((r + c) % 2 === 0 ? 'light' : 'dark');
+    if (selected === disp) classes += ' selected';
+    if (lastMove && (lastMove.from === disp || lastMove.to === disp)) classes += ' last';
+    if (wrongMove && wrongMove.from === disp) classes += ' wrong-from';
+    if (wrongMove && wrongMove.to === disp) classes += ' wrong-to';
+    if (hintTargets.has(disp)) classes += piece ? ' hint cap' : ' hint';
+    if (engineHL && engineHL.from === disp) classes += ' engine-from';
+    if (engineHL && engineHL.to === disp) classes += ' engine-to';
+    sq.className = classes;
+
+    pieceNode.className = 'piece' + (piece ? (isWhite(piece) ? ' w' : ' b') : '');
+    pieceNode.textContent = piece ? glyphFor(piece) : '';
+    rankNode.textContent = dc === 0 ? String(flipped ? dr + 1 : 8 - dr) : '';
+    fileNode.textContent = dr === 7 ? String.fromCharCode(97 + (flipped ? 7 - dc : dc)) : '';
+    markerNode.style.display = wrongMove && wrongMove.to === disp ? 'flex' : 'none';
   }
 }
 
