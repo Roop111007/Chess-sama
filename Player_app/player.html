@@ -90,11 +90,20 @@ select{padding:9px}
    normalise the rendered glyph pixels so both sides remain distinguishable. */
 .piece.w{color:#fff;-webkit-text-fill-color:#fff;forced-color-adjust:none;filter:brightness(0) invert(1) drop-shadow(0 0 1px #000) drop-shadow(0 1px 2px #000)}
 .piece.b{color:#161616;-webkit-text-fill-color:#161616;forced-color-adjust:none;filter:brightness(0) drop-shadow(0 0 1px #fff9)}
-.board.piece-bold .piece{font-weight:900;transform:scale(1.06)}
-.board.piece-outline .piece.w{-webkit-text-stroke:1.5px #000}
-.board.piece-outline .piece.b{-webkit-text-stroke:1.5px #fff}
-.board.piece-soft .piece.w{filter:brightness(0) invert(1) drop-shadow(0 1px 1px #0007);opacity:.92;transform:scale(.95)}
-.board.piece-soft .piece.b{filter:brightness(0) drop-shadow(0 1px 1px #0007);opacity:.92;transform:scale(.95)}
+/* Piece styles use deliberately visible differences so they remain
+   distinguishable on older Android/Samsung browsers as well. */
+.board.piece-classic .piece{font-weight:400;opacity:1;transform:scale(1)}
+.board.piece-bold .piece{font-weight:900!important;transform:scale(1.18)!important}
+.board.piece-outline .piece.w{
+  -webkit-text-stroke:1.4px #111;
+  text-shadow:-1px 0 #111,1px 0 #111,0 -1px #111,0 1px #111;
+}
+.board.piece-outline .piece.b{
+  -webkit-text-stroke:1.4px #fff;
+  text-shadow:-1px 0 #fff,1px 0 #fff,0 -1px #fff,0 1px #fff;
+}
+.board.piece-soft .piece.w{opacity:.58!important;transform:scale(.88)!important;filter:brightness(0) invert(1) drop-shadow(0 1px 1px #0005)}
+.board.piece-soft .piece.b{opacity:.58!important;transform:scale(.88)!important;filter:brightness(0) drop-shadow(0 1px 1px #0005)}
 .coords{position:absolute;font:600 10px/1 system-ui,sans-serif;pointer-events:none;z-index:2}
 .sq.light .coords{color:var(--dark)}
 .sq.dark .coords{color:var(--light)}
