@@ -85,13 +85,16 @@ select{padding:9px}
 /* Keep the incorrect-move X above hint markers and pin it to the destination square's top-right corner. */
 .sq .wrong-marker{position:absolute;top:3px;right:3px;left:auto;bottom:auto;width:23px;height:23px;margin:0;padding:0;border:0;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#ef4444;color:#fff;font:900 19px/23px system-ui;text-align:center;z-index:20;box-shadow:0 1px 4px #0008;pointer-events:none}
 .piece{display:block;line-height:1;pointer-events:none;position:relative;z-index:1}
-/* White pieces: white fill + dark outline. Black pieces: near-black fill + faint light edge. */
-.piece.w{color:#ffffff;-webkit-text-fill-color:#ffffff;forced-color-adjust:none;text-shadow:0 0 1px #000,0 0 2px #000,0 1px 2px #000,1px 0 1px #000,-1px 0 1px #000}
-.piece.b{color:#161616;-webkit-text-fill-color:#161616;forced-color-adjust:none;text-shadow:0 0 1px #ffffffaa,0 0 2px #ffffff55}
+/* Force piece colours after glyph rasterisation. Some older Android/Samsung
+   browsers auto-darken Unicode symbols and ignore text-fill colours; filters
+   normalise the rendered glyph pixels so both sides remain distinguishable. */
+.piece.w{color:#fff;-webkit-text-fill-color:#fff;forced-color-adjust:none;filter:brightness(0) invert(1) drop-shadow(0 0 1px #000) drop-shadow(0 1px 2px #000)}
+.piece.b{color:#161616;-webkit-text-fill-color:#161616;forced-color-adjust:none;filter:brightness(0) drop-shadow(0 0 1px #fff9)}
 .board.piece-bold .piece{font-weight:900;transform:scale(1.06)}
 .board.piece-outline .piece.w{-webkit-text-stroke:1.5px #000}
-.board.piece-outline .piece.b{-webkit-text-stroke:1.5px #fff;color:#000}
-.board.piece-soft .piece{filter:drop-shadow(0 1px 1px #0007);opacity:.92;transform:scale(.95)}
+.board.piece-outline .piece.b{-webkit-text-stroke:1.5px #fff}
+.board.piece-soft .piece.w{filter:brightness(0) invert(1) drop-shadow(0 1px 1px #0007);opacity:.92;transform:scale(.95)}
+.board.piece-soft .piece.b{filter:brightness(0) drop-shadow(0 1px 1px #0007);opacity:.92;transform:scale(.95)}
 .coords{position:absolute;font:600 10px/1 system-ui,sans-serif;pointer-events:none;z-index:2}
 .sq.light .coords{color:var(--dark)}
 .sq.dark .coords{color:var(--light)}
