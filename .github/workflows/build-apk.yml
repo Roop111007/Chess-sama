@@ -55,59 +55,61 @@ jobs:
           EOF
           npx cap add android
 
-          # Use the Chess-sama artwork for the installed Android launcher icon.
-          # Read the icon directly from the checked-out source tree instead of
-          # relying on the copied Capacitor webDir. This also makes failures explicit.
-          ICON_SOURCE="Player_app/icons/icon-512.png"
-          echo "Checking launcher icon source: $ICON_SOURCE"
-          ls -l "$ICON_SOURCE"
-          test -s "$ICON_SOURCE"
-
-          for density in mdpi hdpi xhdpi xxhdpi xxxhdpi; do
-            RES="android/app/src/main/res/mipmap-$density"
-            mkdir -p "$RES"
-            cp "$ICON_SOURCE" "$RES/ic_launcher.png"
-            cp "$ICON_SOURCE" "$RES/ic_launcher_round.png"
-          done
-
-          # Adaptive icon foreground uses the same supplied Chess-sama artwork.
-          mkdir -p android/app/src/main/res/drawable-nodpi
-          cp "$ICON_SOURCE" android/app/src/main/res/drawable-nodpi/ic_launcher_foreground.png
-          mkdir -p android/app/src/main/res/mipmap-anydpi-v26
-          mkdir -p android/app/src/main/res/values
-          cat > android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml <<'EOF'
-          <?xml version="1.0" encoding="utf-8"?>
-          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
-            <background android:drawable="@color/ic_launcher_background"/>
-            <foreground android:drawable="@drawable/ic_launcher_foreground"/>
-          </adaptive-icon>
-          EOF
-          cp android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
-          cat > android/app/src/main/res/values/ic_launcher_background.xml <<'EOF'
-          <?xml version="1.0" encoding="utf-8"?>
-          <resources>
-            <color name="ic_launcher_background">#0B1220</color>
-          </resources>
-          EOF
-
-          # Explicitly point the installed application at these resources.
-          MANIFEST="android/app/src/main/AndroidManifest.xml"
+          # Install the supplied Chess-sama icon into Android's launcher resources.
           python - <<'PY'
           from pathlib import Path
+          import shutil
           import xml.etree.ElementTree as ET
+
+          source = Path("Player_app/icons/icon-512.png")
+          print(f"Launcher icon: {source.resolve()}")
+          if not source.is_file() or source.stat().st_size == 0:
+              raise SystemExit(f"Launcher icon is missing or empty: {source}")
+          print(f"Launcher icon size: {source.stat().st_size} bytes")
+
+          res_root = Path("android/app/src/main/res")
+          for density in ("mdpi", "hdpi", "xhdpi", "xxhdpi", "xxxhdpi"):
+              target_dir = res_root / f"mipmap-{density}"
+              target_dir.mkdir(parents=True, exist_ok=True)
+              shutil.copyfile(source, target_dir / "ic_launcher.png")
+              shutil.copyfile(source, target_dir / "ic_launcher_round.png")
+
+          drawable = res_root / "drawable-nodpi"
+          drawable.mkdir(parents=True, exist_ok=True)
+          shutil.copyfile(source, drawable / "ic_launcher_foreground.png")
+
+          adaptive = res_root / "mipmap-anydpi-v26"
+          adaptive.mkdir(parents=True, exist_ok=True)
+          (adaptive / "ic_launcher.xml").write_text(
+              '<?xml version="1.0" encoding="utf-8"?>\\n'
+              '<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\\n'
+              '  <background android:drawable="@color/ic_launcher_background"/>\\n'
+              '  <foreground android:drawable="@drawable/ic_launcher_foreground"/>\\n'
+              '</adaptive-icon>\\n',
+              encoding="utf-8",
+          )
+          shutil.copyfile(adaptive / "ic_launcher.xml", adaptive / "ic_launcher_round.xml")
+
+          values = res_root / "values"
+          values.mkdir(parents=True, exist_ok=True)
+          (values / "ic_launcher_background.xml").write_text(
+              '<?xml version="1.0" encoding="utf-8"?>\\n'
+              '<resources><color name="ic_launcher_background">#0B1220</color></resources>\\n',
+              encoding="utf-8",
+          )
 
           manifest = Path("android/app/src/main/AndroidManifest.xml")
           tree = ET.parse(manifest)
           root = tree.getroot()
-          app = root.find("application")
+          app = next((node for node in root if node.tag.rsplit("}", 1)[-1] == "application"), None)
           if app is None:
               raise SystemExit("AndroidManifest.xml has no application element")
-          ns = "{http://schemas.android.com/apk/res/android}"
-          app.set(ns + "icon", "@mipmap/ic_launcher")
-          app.set(ns + "roundIcon", "@mipmap/ic_launcher_round")
+          android_ns = "http://schemas.android.com/apk/res/android"
+          app.set(f"{{{android_ns}}}icon", "@mipmap/ic_launcher")
+          app.set(f"{{{android_ns}}}roundIcon", "@mipmap/ic_launcher_round")
           tree.write(manifest, encoding="utf-8", xml_declaration=True)
+          print("Launcher icon resources and manifest configured successfully.")
           PY
-          grep -n 'android:icon\|android:roundIcon' "$MANIFEST"
 
       - name: Build debug APK
         run: |
