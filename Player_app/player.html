@@ -6,12 +6,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b1220">
+<meta name="color-scheme" content="light">
 <meta name="description" content="Play chess and solve tactical puzzles online on playmychess (Chess-sama).">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <title>playmychess | Chess-sama — Play Chess & Puzzles Online</title>
 <style>
 :root{
+  color-scheme:only light;
   --bg:#0b1220; --panel:#141e30; --panel2:#1d2b42; --text:#eef3fb; --muted:#9eacc2;
   --accent:#79d6bd; --gold:#f3c969; --bad:#ff8585; --light:#e9edf3; --dark:#7892a7; --sqHint:#f6d66b;
 }
@@ -84,8 +86,8 @@ select{padding:9px}
 .sq .wrong-marker{position:absolute;top:3px;right:3px;left:auto;bottom:auto;width:23px;height:23px;margin:0;padding:0;border:0;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#ef4444;color:#fff;font:900 19px/23px system-ui;text-align:center;z-index:20;box-shadow:0 1px 4px #0008;pointer-events:none}
 .piece{display:block;line-height:1;pointer-events:none;position:relative;z-index:1}
 /* White pieces: white fill + dark outline. Black pieces: near-black fill + faint light edge. */
-.piece.w{color:#ffffff;text-shadow:0 0 1px #000,0 0 2px #000,0 1px 2px #000,1px 0 1px #000,-1px 0 1px #000}
-.piece.b{color:#161616;text-shadow:0 0 1px #ffffffaa,0 0 2px #ffffff55}
+.piece.w{color:#ffffff;-webkit-text-fill-color:#ffffff;forced-color-adjust:none;text-shadow:0 0 1px #000,0 0 2px #000,0 1px 2px #000,1px 0 1px #000,-1px 0 1px #000}
+.piece.b{color:#161616;-webkit-text-fill-color:#161616;forced-color-adjust:none;text-shadow:0 0 1px #ffffffaa,0 0 2px #ffffff55}
 .board.piece-bold .piece{font-weight:900;transform:scale(1.06)}
 .board.piece-outline .piece.w{-webkit-text-stroke:1.5px #000}
 .board.piece-outline .piece.b{-webkit-text-stroke:1.5px #fff;color:#000}
