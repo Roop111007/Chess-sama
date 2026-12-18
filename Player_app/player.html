@@ -55,6 +55,7 @@ select{padding:9px}
 .progress{height:6px;background:#0e1726;border-radius:99px;overflow:hidden;margin:8px 0}
 .progress i{display:block;height:100%;background:var(--accent);width:0%;transition:width .3s}
 
+.home-tabs{display:flex;gap:8px;margin:0 0 16px;padding:5px;background:#0e1726;border:1px solid #ffffff18;border-radius:14px}.home-tab{flex:1;font-weight:850;background:transparent;border-color:transparent}.home-tab.active{background:var(--accent);color:#092019}.match-home{max-width:760px;margin:0 auto}#onlineBoard{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));aspect-ratio:1;border-radius:8px;overflow:hidden;touch-action:manipulation}#onlineBoard .online-square{display:flex;align-items:center;justify-content:center;min-width:0;aspect-ratio:1;font-size:clamp(24px,8vw,54px);cursor:pointer;position:relative}#onlineBoard .online-square.light{background:#e9edf3;color:#111}#onlineBoard .online-square.dark{background:#7892a7;color:#111}#onlineBoard .online-square.selected{outline:4px solid #f3c969;outline-offset:-4px}#onlineBoard .online-square.legal:after{content:"";width:24%;height:24%;border-radius:50%;background:#173a2c88;position:absolute}#roomCodeInput{border:1px solid #ffffff24;background:#0e1726;color:var(--text);padding:11px 15px;border-radius:11px;font:inherit}
 /* ---------- Play layout ---------- */
 .game{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:18px;align-items:start}
 @media(max-width:860px){.game{grid-template-columns:minmax(0,1fr)}.metricgrid{grid-template-columns:repeat(2,1fr)}}
@@ -215,6 +216,8 @@ main:has(.play-screen:not(.hidden)){max-width:none;margin:0;padding:0}
       then visit <code>http://localhost:8080</code>
     </div>
 
+    <nav class="home-tabs" aria-label="Main sections"><button type="button" class="home-tab active" id="puzzlesTab">♟ Puzzles</button><button type="button" class="home-tab" id="matchTab">⚔ Match</button></nav>
+    <div id="puzzlesHome">
     <div class="home-hero">
       <button class="primary continue-button" id="resume">Continue training</button>
       <span class="small muted" id="resumeinfo">Finding your next puzzle…</span>
@@ -240,6 +243,21 @@ main:has(.play-screen:not(.hidden)){max-width:none;margin:0;padding:0}
         <label class="setting">Pieces <select id="piecestyle"><option value="classic">Classic</option><option value="bold">Bold</option><option value="outline">Outline</option><option value="soft">Soft</option></select></label>
       </div>
     </div>
+    </div>
+    <section id="matchHome" class="match-home hidden">
+      <div class="panel">
+        <h2>Play online</h2><p>Find an opponent or create a private room.</p>
+        <label class="setting">Time control <select id="matchTime"><option>1+0</option><option>3+0</option><option>3+2</option><option selected>5+0</option><option>10+0</option><option>15+10</option></select></label>
+        <div class="row" style="margin-top:14px"><button class="primary" id="findMatch">Find opponent</button><button id="createRoom">Create private room</button></div>
+        <div class="row" style="margin-top:12px"><input id="roomCodeInput" maxlength="6" placeholder="Room code" aria-label="Room code" style="min-width:0;flex:1;text-transform:uppercase"><button id="joinRoom">Join room</button></div>
+        <div class="status" id="matchStatus" aria-live="polite">Open Match to connect.</div>
+        <div id="roomShare" class="hidden"><p class="small">Share this room code:</p><strong id="roomCodeDisplay" style="font-size:26px;letter-spacing:4px"></strong><button id="copyRoomCode" class="ghost">Copy code</button></div>
+      </div>
+      <div id="onlineGame" class="panel hidden"><div class="bar"><div><strong>Online game</strong><div class="small muted" id="onlineGameInfo"></div></div><button id="resignMatch" class="ghost">Resign</button></div>
+        <div class="metricgrid" style="margin-bottom:12px"><div class="metric"><strong id="whiteClock">5:00</strong><small>White</small></div><div class="metric"><strong id="blackClock">5:00</strong><small>Black</small></div></div>
+        <div id="onlineBoard" class="board" style="max-width:560px;margin:auto"></div><div class="status" id="onlineStatus">Waiting for opponent…</div>
+      </div>
+    </section>
   </section>
 
   <!-- LIST -->
@@ -310,7 +328,7 @@ main:has(.play-screen:not(.hidden)){max-width:none;margin:0;padding:0}
   </section>
 </main>
 
-<script src="./puzzles-pack.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script><script src="./puzzles-pack.js"></script>
 <script>
 (() => {
 'use strict';
@@ -1566,6 +1584,52 @@ for (const id of ['hints', 'auto', 'sound']) $(id).onchange = () => saveSetting(
 /* =====================================================================
  *  Init
  * ===================================================================== */
+
+/* Online multiplayer */
+const SUPABASE_URL="https://sbhznkcdtqvdmlltvyqy.supabase.co";
+const SUPABASE_KEY="sb_publishable_np3kLhsYXPG1Sr_fzp0zsA_5e5AWe2";
+let multiplayer=null,onlineMatch=null,onlineColor=null,onlineChess=null,onlineSelected=null,onlineChannel=null,onlinePoll=null;
+function matchMessage(t,bad=false){$('matchStatus').textContent=t;$('matchStatus').style.color=bad?'var(--bad)':'var(--text)';}
+async function initMultiplayer(){
+ if(!window.supabase||!window.Chess)throw Error('Online chess libraries did not load. Refresh the page.');
+ multiplayer=multiplayer||window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+ const {data,error}=await multiplayer.auth.getSession();if(error)throw error;
+ if(!data.session){const x=await multiplayer.auth.signInAnonymously();if(x.error)throw x.error;}
+}
+async function matchAction(action,extra={}){const {data,error}=await multiplayer.functions.invoke('chess-match',{body:{action,...extra}});if(error)throw error;if(data?.error)throw Error(data.error);return data;}
+function clockText(ms){const n=Math.max(0,Math.ceil(ms/1000));return Math.floor(n/60)+':'+String(n%60).padStart(2,'0');}
+function renderOnlineBoard(){
+ const root=$('onlineBoard');if(!root||!onlineChess)return;root.innerHTML='';const rows=onlineChess.board(),bottomWhite=onlineColor!=='b';
+ for(let ri=0;ri<8;ri++)for(let ci=0;ci<8;ci++){const r=bottomWhite?ri:7-ri,c=bottomWhite?ci:7-ci,sq=String.fromCharCode(97+c)+(8-r),p=rows[r][c],el=document.createElement('button');el.type='button';el.className='online-square '+((r+c)%2===0?'light':'dark');if(sq===onlineSelected)el.classList.add('selected');if(onlineSelected&&onlineChess.moves({square:onlineSelected,verbose:true}).some(m=>m.to===sq))el.classList.add('legal');el.textContent=p?({w:{k:'♔',q:'♕',r:'♖',b:'♗',n:'♘',p:'♙'},b:{k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟'}}[p.color][p.type]):'';el.onclick=()=>onlineSquareClick(sq);root.appendChild(el);}
+}
+async function onlineSquareClick(sq){
+ if(!onlineChess||!onlineMatch||onlineMatch.status!=='active'||onlineChess.turn()!==onlineColor)return;
+ const p=onlineChess.get(sq);
+ if(onlineSelected){const opts=onlineChess.moves({square:onlineSelected,verbose:true}).filter(m=>m.to===sq);if(opts.length){try{await matchAction('move',{match_id:onlineMatch.id,from:onlineSelected,to:sq,promotion:opts.some(m=>m.flags.includes('p'))?'q':undefined});onlineSelected=null;}catch(e){matchMessage(e.message,true);}return;}}
+ onlineSelected=p&&p.color===onlineColor?sq:null;renderOnlineBoard();
+}
+function updateOnlineMatch(m){
+ onlineMatch=m;onlineChess=onlineChess||new Chess();try{onlineChess.load(m.fen);}catch(e){console.error(e);return;}
+ $('onlineGame').classList.remove('hidden');$('roomShare').classList.add('hidden');$('onlineGameInfo').textContent=m.time_control+' · You are '+(onlineColor==='w'?'White':'Black');$('whiteClock').textContent=clockText(m.white_time_ms);$('blackClock').textContent=clockText(m.black_time_ms);renderOnlineBoard();
+ $('onlineStatus').textContent=m.status==='waiting'?'Waiting for an opponent…':m.status==='completed'?'Game over · '+(m.result||'Draw'):(onlineChess.turn()===onlineColor?'Your turn':'Opponent’s turn');
+}
+function watchMatch(id){
+ if(onlineChannel)multiplayer.removeChannel(onlineChannel);if(onlinePoll)clearInterval(onlinePoll);
+ onlineChannel=multiplayer.channel('chess-match-'+id).on('postgres_changes',{event:'UPDATE',schema:'public',table:'chess_matches',filter:'id=eq.'+id},p=>updateOnlineMatch(p.new)).subscribe();
+ onlinePoll=setInterval(async()=>{const {data,error}=await multiplayer.from('chess_matches').select('*').eq('id',id).maybeSingle();if(!error&&data)updateOnlineMatch(data);},2500);
+}
+async function startOnline(action,extra={}){
+ try{matchMessage('Connecting…');await initMultiplayer();const r=await matchAction(action,extra);onlineColor=r.player_color;onlineChess=new Chess();updateOnlineMatch(r.match);watchMatch(r.match.id);if(r.match.status==='waiting'){$('roomShare').classList.remove('hidden');$('roomCodeDisplay').textContent=r.match.room_code;matchMessage('Waiting for another player. Share the room code if this is a private game.');}else matchMessage('Opponent found. Game started!');}
+ catch(e){matchMessage(e.message||'Could not start match.',true);}
+}
+$('puzzlesTab').onclick=()=>{$('puzzlesTab').classList.add('active');$('matchTab').classList.remove('active');$('puzzlesHome').classList.remove('hidden');$('matchHome').classList.add('hidden');};
+$('matchTab').onclick=()=>{$('matchTab').classList.add('active');$('puzzlesTab').classList.remove('active');$('puzzlesHome').classList.add('hidden');$('matchHome').classList.remove('hidden');initMultiplayer().then(()=>matchMessage('Ready. Find an opponent or create a private room.')).catch(e=>matchMessage(e.message,true));};
+$('findMatch').onclick=()=>startOnline('queue',{time_control:$('matchTime').value});
+$('createRoom').onclick=()=>startOnline('queue',{time_control:$('matchTime').value});
+$('joinRoom').onclick=()=>startOnline('join',{room_code:$('roomCodeInput').value.trim().toUpperCase()});
+$('copyRoomCode').onclick=()=>navigator.clipboard?.writeText($('roomCodeDisplay').textContent).then(()=>matchMessage('Room code copied.')).catch(()=>matchMessage('Copy the room code manually.'));
+$('resignMatch').onclick=async()=>{if(!onlineMatch||!confirm('Resign this game?'))return;try{const r=await matchAction('resign',{match_id:onlineMatch.id});updateOnlineMatch(r.match);}catch(e){matchMessage(e.message,true);}};
+
 async function init() {
   loadSettings();
   applyBoardTheme();
