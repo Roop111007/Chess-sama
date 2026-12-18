@@ -1625,7 +1625,7 @@ async function startOnline(action,extra={}){
 $('puzzlesTab').onclick=()=>{$('puzzlesTab').classList.add('active');$('matchTab').classList.remove('active');$('puzzlesHome').classList.remove('hidden');$('matchHome').classList.add('hidden');};
 $('matchTab').onclick=()=>{$('matchTab').classList.add('active');$('puzzlesTab').classList.remove('active');$('puzzlesHome').classList.add('hidden');$('matchHome').classList.remove('hidden');initMultiplayer().then(()=>matchMessage('Ready. Find an opponent or create a private room.')).catch(e=>matchMessage(e.message,true));};
 $('findMatch').onclick=()=>startOnline('queue',{time_control:$('matchTime').value});
-$('createRoom').onclick=()=>startOnline('queue',{time_control:$('matchTime').value});
+$('createRoom').onclick=()=>startOnline('create',{time_control:$('matchTime').value});
 $('joinRoom').onclick=()=>startOnline('join',{room_code:$('roomCodeInput').value.trim().toUpperCase()});
 $('copyRoomCode').onclick=()=>navigator.clipboard?.writeText($('roomCodeDisplay').textContent).then(()=>matchMessage('Room code copied.')).catch(()=>matchMessage('Copy the room code manually.'));
 $('resignMatch').onclick=async()=>{if(!onlineMatch||!confirm('Resign this game?'))return;try{const r=await matchAction('resign',{match_id:onlineMatch.id});updateOnlineMatch(r.match);}catch(e){matchMessage(e.message,true);}};
