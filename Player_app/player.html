@@ -1637,7 +1637,7 @@ document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement
 $('onlineFullscreen').onclick=toggleOnlineFullscreen;
 function updateOnlineMatch(m){
  onlineMatch=m;onlineChess=onlineChess||new Chess();try{onlineChess.load(m.fen);}catch(e){console.error(e);return;}
- const firstOpen=$('onlineGame').classList.contains('hidden');$('onlineGame').classList.remove('hidden');if(firstOpen)setOnlineFullscreen(true);$('roomShare').classList.add('hidden');$('onlineGameInfo').textContent=m.time_control+' · You are '+(onlineColor==='w'?'White':'Black');$('whiteClock').textContent=clockText(m.white_time_ms);$('blackClock').textContent=clockText(m.black_time_ms);renderOnlineBoard();
+ const firstOpen=$('onlineGame').classList.contains('hidden');$('onlineGame').classList.remove('hidden');if(firstOpen&&m.status==='active')setOnlineFullscreen(true);$('roomShare').classList.add('hidden');$('onlineGameInfo').textContent=m.time_control+' · You are '+(onlineColor==='w'?'White':'Black');$('whiteClock').textContent=clockText(m.white_time_ms);$('blackClock').textContent=clockText(m.black_time_ms);renderOnlineBoard();
  $('onlineStatus').textContent=m.status==='waiting'?'Waiting for an opponent…':m.status==='completed'?'Game over · '+(m.result||'Draw'):(onlineChess.turn()===onlineColor?'Your turn':'Opponent’s turn');
 }
 function watchMatch(id){
