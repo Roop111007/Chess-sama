@@ -55,7 +55,20 @@ select{padding:9px}
 .progress{height:6px;background:#0e1726;border-radius:99px;overflow:hidden;margin:8px 0}
 .progress i{display:block;height:100%;background:var(--accent);width:0%;transition:width .3s}
 
-.home-tabs{display:flex;gap:8px;margin:0 0 16px;padding:5px;background:#0e1726;border:1px solid #ffffff18;border-radius:14px}.home-tab{flex:1;font-weight:850;background:transparent;border-color:transparent}.home-tab.active{background:var(--accent);color:#092019}.match-home{max-width:760px;margin:0 auto}#onlineBoard{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));aspect-ratio:1;border-radius:8px;overflow:hidden;touch-action:manipulation}#onlineBoard .online-square{display:flex;align-items:center;justify-content:center;min-width:0;aspect-ratio:1;font-size:clamp(24px,8vw,54px);cursor:pointer;position:relative}#onlineBoard .online-square.light{background:#e9edf3;color:#111}#onlineBoard .online-square.dark{background:#7892a7;color:#111}#onlineBoard .online-square.selected{outline:4px solid #f3c969;outline-offset:-4px}#onlineBoard .online-square.legal:after{content:"";width:24%;height:24%;border-radius:50%;background:#173a2c88;position:absolute}#roomCodeInput{border:1px solid #ffffff24;background:#0e1726;color:var(--text);padding:11px 15px;border-radius:11px;font:inherit}
+.home-tabs{display:flex;gap:8px;margin:0 0 16px;padding:5px;background:#0e1726;border:1px solid #ffffff18;border-radius:14px}.home-tab{flex:1;font-weight:850;background:transparent;border-color:transparent}.home-tab.active{background:var(--accent);color:#092019}.match-home{max-width:760px;margin:0 auto}#onlineBoard{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:repeat(8,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);width:100%;aspect-ratio:1;max-width:560px;border-radius:8px;overflow:hidden;touch-action:manipulation;isolation:isolate}
+#onlineBoard .online-square{display:flex;align-items:center;justify-content:center;min-width:0;min-height:0;width:100%;height:100%;aspect-ratio:auto;padding:0!important;margin:0;border:0;border-radius:0;line-height:1;font-family:"Segoe UI Symbol","Noto Sans Symbols 2",serif;font-size:clamp(22px,min(9vw,9vh),64px);font-weight:400;cursor:pointer;position:relative;overflow:hidden;box-shadow:none}
+#onlineBoard .online-square.light{background:#e9edf3;color:#111}
+#onlineBoard .online-square.dark{background:#7892a7;color:#111}
+#onlineBoard .online-square.selected{outline:inset 3px solid #f3c969;outline:3px solid #f3c969;outline-offset:-3px}
+#onlineBoard .online-square.legal:after{content:"";width:24%;height:24%;border-radius:50%;background:#173a2c88;position:absolute;pointer-events:none}
+#onlineGame.online-game-fullscreen{position:fixed;inset:0;z-index:9999;width:100vw;height:100dvh;max-width:none;margin:0!important;border-radius:0;padding:max(8px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));display:flex;flex-direction:column;gap:8px;overflow:auto;background:#0b1220}
+#onlineGame.online-game-fullscreen .bar{flex:none;margin:0;min-height:42px}
+#onlineGame.online-game-fullscreen .metricgrid{flex:none;margin:0 0 4px!important;gap:8px}
+#onlineGame.online-game-fullscreen .metric{padding:7px 5px}
+#onlineGame.online-game-fullscreen #onlineBoard{width:min(100%,min(76vh,calc(100vw - 16px)));max-width:calc(100vw - 16px);flex:none;margin:auto!important;border-radius:4px}
+#onlineGame.online-game-fullscreen #onlineStatus{flex:none;margin:4px 0 0}
+@media(orientation:landscape){#onlineGame.online-game-fullscreen{display:grid;grid-template-columns:minmax(0,1fr) minmax(130px,22vw);grid-template-rows:auto auto 1fr;align-items:center;gap:8px}#onlineGame.online-game-fullscreen .bar{grid-column:1/-1}#onlineGame.online-game-fullscreen .metricgrid{grid-column:2;grid-row:2/4;grid-template-columns:1fr;margin:auto!important}#onlineGame.online-game-fullscreen #onlineBoard{grid-column:1;grid-row:2/4;width:min(100%,calc(100dvh - 90px));max-height:calc(100dvh - 90px)}#onlineGame.online-game-fullscreen #onlineStatus{grid-column:1/-1}}
+#roomCodeInput{border:1px solid #ffffff24;background:#0e1726;color:var(--text);padding:11px 15px;border-radius:11px;font:inherit}
 /* ---------- Play layout ---------- */
 .game{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:18px;align-items:start}
 @media(max-width:860px){.game{grid-template-columns:minmax(0,1fr)}.metricgrid{grid-template-columns:repeat(2,1fr)}}
@@ -253,7 +266,7 @@ main:has(.play-screen:not(.hidden)){max-width:none;margin:0;padding:0}
         <div class="status" id="matchStatus" aria-live="polite">Open Match to connect.</div>
         <div id="roomShare" class="hidden"><p class="small">Share this room code:</p><strong id="roomCodeDisplay" style="font-size:26px;letter-spacing:4px"></strong><button id="copyRoomCode" class="ghost">Copy code</button></div>
       </div>
-      <div id="onlineGame" class="panel hidden"><div class="bar"><div><strong>Online game</strong><div class="small muted" id="onlineGameInfo"></div></div><button id="resignMatch" class="ghost">Resign</button></div>
+      <div id="onlineGame" class="panel hidden"><div class="bar"><div><strong>Online game</strong><div class="small muted" id="onlineGameInfo"></div></div><div class="row"><button id="onlineFullscreen" class="ghost" type="button" aria-pressed="true">Exit fullscreen</button><button id="resignMatch" class="ghost">Resign</button></div></div>
         <div class="metricgrid" style="margin-bottom:12px"><div class="metric"><strong id="whiteClock">5:00</strong><small>White</small></div><div class="metric"><strong id="blackClock">5:00</strong><small>Black</small></div></div>
         <div id="onlineBoard" class="board" style="max-width:560px;margin:auto"></div><div class="status" id="onlineStatus">Waiting for opponent…</div>
       </div>
@@ -1608,9 +1621,23 @@ async function onlineSquareClick(sq){
  if(onlineSelected){const opts=onlineChess.moves({square:onlineSelected,verbose:true}).filter(m=>m.to===sq);if(opts.length){try{await matchAction('move',{match_id:onlineMatch.id,from:onlineSelected,to:sq,promotion:opts.some(m=>m.flags.includes('p'))?'q':undefined});onlineSelected=null;}catch(e){matchMessage(e.message,true);}return;}}
  onlineSelected=p&&p.color===onlineColor?sq:null;renderOnlineBoard();
 }
+function setOnlineFullscreen(enabled){
+ const panel=$('onlineGame'),button=$('onlineFullscreen');
+ panel.classList.toggle('online-game-fullscreen',!!enabled);
+ if(button){button.textContent=enabled?'Exit fullscreen':'Fullscreen';button.setAttribute('aria-pressed',enabled?'true':'false');}
+}
+async function toggleOnlineFullscreen(){
+ const panel=$('onlineGame');
+ const enabled=!panel.classList.contains('online-game-fullscreen');
+ setOnlineFullscreen(enabled);
+ if(enabled&&panel.requestFullscreen){try{await panel.requestFullscreen();}catch(e){/* CSS fullscreen remains available on browsers that block the native API. */}}
+ else if(!enabled&&document.fullscreenElement){try{await document.exitFullscreen();}catch(e){}}
+}
+document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&$('onlineGame').classList.contains('online-game-fullscreen'))setOnlineFullscreen(false);});
+$('onlineFullscreen').onclick=toggleOnlineFullscreen;
 function updateOnlineMatch(m){
  onlineMatch=m;onlineChess=onlineChess||new Chess();try{onlineChess.load(m.fen);}catch(e){console.error(e);return;}
- $('onlineGame').classList.remove('hidden');$('roomShare').classList.add('hidden');$('onlineGameInfo').textContent=m.time_control+' · You are '+(onlineColor==='w'?'White':'Black');$('whiteClock').textContent=clockText(m.white_time_ms);$('blackClock').textContent=clockText(m.black_time_ms);renderOnlineBoard();
+ $('onlineGame').classList.remove('hidden');setOnlineFullscreen(true);$('roomShare').classList.add('hidden');$('onlineGameInfo').textContent=m.time_control+' · You are '+(onlineColor==='w'?'White':'Black');$('whiteClock').textContent=clockText(m.white_time_ms);$('blackClock').textContent=clockText(m.black_time_ms);renderOnlineBoard();
  $('onlineStatus').textContent=m.status==='waiting'?'Waiting for an opponent…':m.status==='completed'?'Game over · '+(m.result||'Draw'):(onlineChess.turn()===onlineColor?'Your turn':'Opponent’s turn');
 }
 function watchMatch(id){
