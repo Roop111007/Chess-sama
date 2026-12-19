@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<defs>
+ <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#1265ff"/><stop offset=".48" stop-color="#071d67"/><stop offset="1" stop-color="#020b2d"/></linearGradient>
+ <linearGradient id="horse" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff"/><stop offset=".52" stop-color="#dceaff"/><stop offset="1" stop-color="#78a9ff"/></linearGradient>
+ <linearGradient id="cyan" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#087bff"/><stop offset="1" stop-color="#4ef4ff"/></linearGradient>
+ <filter id="glow" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="9" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+ <clipPath id="round"><rect width="512" height="512" rx="104"/></clipPath>
+</defs>
+<g clip-path="url(#round)">
+ <rect width="512" height="512" fill="url(#bg)"/>
+ <g opacity=".18" fill="#6ba6ff">
+  <path d="M0 0h170v170H0zM170 170h171v171H170zM341 0h171v170H341zM0 341h170v171H0zM341 341h171v171H341z"/>
+ </g>
+ <path d="M94 394c65-79 161-116 259-148 45-15 80-31 94-65-5 59-42 94-94 121-87 45-162 68-231 111-28 18-51 26-72 20 9-17 23-29 44-39z" fill="#071442" opacity=".8"/>
+ <path d="M145 372c3-51 26-84 64-111l-40-35c-18-16-28-39-25-63 4-36 34-66 72-76l-4-48c-2-19 9-35 28-38 17-3 31 8 39 22l20 36c36 3 65 21 86 48 19 25 27 52 22 80-5 29-20 51-42 68l-22 17c-8 22-13 42-15 60l39 44c9 10 14 23 14 38H145z" fill="url(#horse)" stroke="#f4f8ff" stroke-width="8" stroke-linejoin="round"/>
+ <path d="M194 188c19-20 42-32 70-35-16 13-27 28-34 46-14 3-27 0-36-11z" fill="#071b54"/>
+ <path d="M200 225c22 9 44 8 64-4-9 24-28 39-55 43-12-10-15-23-9-39z" fill="#0b2a76" opacity=".95"/>
+ <path d="M257 81c-6 28-2 51 12 70-24-11-40-28-47-51 3-16 15-26 35-19z" fill="#fff"/>
+ <path d="M158 381h205l27 45H130z" fill="#dceaff" stroke="#fff" stroke-width="7" stroke-linejoin="round"/>
+ <path d="M100 425c88 10 190-4 295-57 43-22 72-48 83-80" fill="none" stroke="url(#cyan)" stroke-width="13" stroke-linecap="round" filter="url(#glow)"/>
+ <path d="M92 437c-28 12-45 8-53-5 0-17 22-36 56-52" fill="none" stroke="#0a7dff" stroke-width="8" stroke-linecap="round"/>
+</g></svg>
