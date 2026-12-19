@@ -2072,9 +2072,10 @@ async function playPendingOnlinePremove(){
  try{await onlineSquareClick(queued.to);}finally{onlinePremoveSending=false;}
 }
 function updateOnlineMatch(m){
+ const samePosition=!!(onlineMatch&&onlineMatch.id===m.id&&onlineMatch.fen===m.fen);
  onlineMatch=m;
- if(m.status==='completed'&&window.ChessSamaModes)window.ChessSamaModes.saveOnline(m,onlineColor);onlineChess=onlineChess||new Chess();try{onlineChess.load(m.fen);}catch(e){console.error(e);return;}
- const firstOpen=$('onlineGame').classList.contains('hidden');$('onlineGame').classList.remove('hidden');if(firstOpen||chatMatchId!==m.id)loadMatchChat().catch(e=>chatStatus(e.message,true));if(firstOpen&&m.status==='active')setOnlineFullscreen(true);if(m.status!=='waiting')$('roomShare').classList.add('hidden');$('onlineGameInfo').textContent=m.time_control+' · You are '+(onlineColor==='w'?'White':'Black');paintOnlineClocks();renderOnlineBoard();
+ if(m.status==='completed'&&window.ChessSamaModes)window.ChessSamaModes.saveOnline(m,onlineColor);onlineChess=onlineChess||new Chess();if(!samePosition){try{onlineChess.load(m.fen);}catch(e){console.error(e);return;}}
+ const firstOpen=$('onlineGame').classList.contains('hidden');$('onlineGame').classList.remove('hidden');if(firstOpen||chatMatchId!==m.id)loadMatchChat().catch(e=>chatStatus(e.message,true));if(firstOpen&&m.status==='active')setOnlineFullscreen(true);if(m.status!=='waiting')$('roomShare').classList.add('hidden');$('onlineGameInfo').textContent=m.time_control+' · You are '+(onlineColor==='w'?'White':'Black');paintOnlineClocks();if(!samePosition)renderOnlineBoard();
  setOnlineFullscreen($('onlineGame').classList.contains('online-game-fullscreen')||m.status==='active');
  $('onlineStatus').textContent=m.status==='waiting'?'Waiting for an opponent…':m.status==='completed'?'Game over · '+(m.result||'Draw'):(onlineChess.turn()===onlineColor?'Your turn':'Opponent’s turn');
  if(m.status==='completed')pendingOnlinePremove=null;
