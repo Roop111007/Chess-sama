@@ -330,6 +330,16 @@ main:has(.play-screen:not(.hidden)){max-width:none;margin:0;padding:0}
       <div id="onlineGame" class="panel hidden"><div class="bar"><div><strong>Online game</strong><div class="small muted" id="onlineGameInfo"></div></div><div class="row"><button id="onlineFullscreen" class="ghost" type="button" aria-pressed="true">Exit fullscreen</button><button id="resignMatch" class="ghost">Resign</button></div></div>
         <div class="metricgrid" style="margin-bottom:12px"><div class="metric"><strong id="whiteClock">5:00</strong><small>White</small></div><div class="metric"><strong id="blackClock">5:00</strong><small>Black</small></div></div>
         <div id="onlineBoard" class="board" style="max-width:560px;margin:auto"></div><div class="status" id="onlineStatus">Waiting for opponent…</div>
+        <section class="panel" style="margin-top:12px;padding:14px">
+          <h2>Match chat</h2>
+          <div class="row"><input id="chatUsername" maxlength="18" placeholder="Username (3–18 letters, numbers or _)"><button id="saveChatUsername" type="button">Save username</button></div>
+          <div id="chatMessages" class="status" aria-live="polite" style="height:150px;overflow:auto;white-space:pre-wrap;text-align:left"></div>
+          <div class="row"><input id="chatInput" maxlength="500" placeholder="Message your opponent" style="min-width:0;flex:1"><button id="sendChat" type="button">Send</button></div>
+          <div class="row" style="margin-top:8px"><button id="reportOpponent" type="button">Report opponent</button><button id="voiceToggle" type="button">Start voice</button><button id="voiceMute" type="button" disabled>Mute both</button></div>
+          <div class="small muted" id="voiceStatus">Voice is optional and only available in this match.</div>
+          <div class="row" style="margin-top:10px"><input id="accountEmail" type="email" autocomplete="email" placeholder="Email for account" style="min-width:0;flex:1"><input id="accountPassword" type="password" autocomplete="new-password" placeholder="Password" style="min-width:0;flex:1"><button id="accountButton" type="button">Save account / sign in</button></div>
+          <div class="small muted">A username is shown in match chat. Add an email and password to make the anonymous session recoverable; email confirmation may be required.</div>
+        </section>
       </div>
     </section>
   </section>
@@ -1665,7 +1675,109 @@ for (const id of ['hints', 'auto', 'sound', 'legalmoves', 'hidePuzzleEval', 'exp
 /* Online multiplayer */
 const SUPABASE_URL="https://sbhznkcdtqvdmlltvyqy.supabase.co";
 const SUPABASE_KEY="sb_publishable_np3kLhsYXPG1Sr_fzp0zsA_5e5AWe2t";
+
 let multiplayer=null,onlineMatch=null,onlineColor=null,onlineChess=null,onlineSelected=null,onlineChannel=null,onlinePoll=null;
+let chatChannel=null,voiceChannel=null,voicePeer=null,voiceStream=null,voiceAudio=null,voiceStarted=false,voiceMuted=false;
+let chatSeen=new Set();
+function chatStatus(message,bad=false){$('chatMessages').dataset.status=message;if(bad)$('chatMessages').textContent=message;}
+function escapeChat(s){return String(s??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));}
+async function ensureChatProfile(){
+ const {data:{user}}=await multiplayer.auth.getUser();if(!user)return null;
+ const {data:profile}=await multiplayer.from('chess_profiles').select('username').eq('user_id',user.id).maybeSingle();
+ if(profile?.username)$('chatUsername').value=profile.username;
+ return user;
+}
+async function saveChatUsername(){
+ const user=await ensureChatProfile(),username=$('chatUsername').value.trim();
+ if(!user)throw Error('Sign in first.');
+ if(!/^[A-Za-z0-9_]{3,18}$/.test(username))throw Error('Use 3–18 letters, numbers or underscores.');
+ const {error}=await multiplayer.from('chess_profiles').upsert({user_id:user.id,username,updated_at:new Date().toISOString()},{onConflict:'user_id'});
+ if(error)throw error;
+ $('chatMessages').textContent='Username saved as '+username+'.';
+}
+async function renderChatMessage(row){
+ if(chatSeen.has(row.id))return;chatSeen.add(row.id);
+ const {data:profile}=await multiplayer.from('chess_profiles').select('username').eq('user_id',row.sender_id).maybeSingle();
+ const line=document.createElement('div');line.textContent=(profile?.username||'Player')+': '+row.body;
+ $('chatMessages').appendChild(line);$('chatMessages').scrollTop=$('chatMessages').scrollHeight;
+}
+async function loadMatchChat(){
+ if(!onlineMatch||!multiplayer)return;
+ if(chatChannel)multiplayer.removeChannel(chatChannel);chatSeen.clear();$('chatMessages').textContent='';
+ const {data,error}=await multiplayer.from('chess_chat_messages').select('*').eq('match_id',onlineMatch.id).order('created_at',{ascending:true}).limit(100);
+ if(error){chatStatus('Chat is unavailable: '+error.message,true);return;}
+ for(const row of data||[])await renderChatMessage(row);
+ chatChannel=multiplayer.channel('chess-chat-'+onlineMatch.id).on('postgres_changes',{event:'INSERT',schema:'public',table:'chess_chat_messages',filter:'match_id=eq.'+onlineMatch.id},p=>renderChatMessage(p.new)).subscribe();
+ await ensureChatProfile();
+}
+async function sendMatchChat(){
+ const body=$('chatInput').value.trim();if(!body||!onlineMatch)return;
+ const {data:{user}}=await multiplayer.auth.getUser();if(!user)throw Error('Sign in first.');
+ const {error}=await multiplayer.from('chess_chat_messages').insert({match_id:onlineMatch.id,sender_id:user.id,body});
+ if(error)throw error;$('chatInput').value='';
+}
+async function reportMatchOpponent(){
+ if(!onlineMatch)throw Error('No active match.');
+ const {data:{user}}=await multiplayer.auth.getUser();
+ const target=onlineMatch.white_player===user.id?onlineMatch.black_player:onlineMatch.white_player;
+ if(!target)throw Error('There is no opponent to report.');
+ const reason=prompt('Report reason: abusive_language, harassment, spam, or other','abusive_language');
+ if(!reason)return;
+ if(!['abusive_language','harassment','spam','other'].includes(reason.trim()))throw Error('Choose abusive_language, harassment, spam, or other.');
+ const details=prompt('Optional details (do not include private information)','')||null;
+ const {error}=await multiplayer.from('chess_chat_reports').insert({match_id:onlineMatch.id,reporter_id:user.id,reported_user_id:target,reason:reason.trim(),details});
+ if(error)throw error;matchMessage('Report submitted for moderator review.');
+}
+function closeVoice(){
+ voiceStarted=false;voiceMuted=false;
+ try{voiceStream?.getTracks().forEach(t=>t.stop());}catch(_){}
+ try{voicePeer?.close();}catch(_){}
+ voiceStream=null;voicePeer=null;
+ if(voiceAudio){voiceAudio.srcObject=null;voiceAudio.remove();voiceAudio=null;}
+ if(voiceChannel&&multiplayer)multiplayer.removeChannel(voiceChannel);voiceChannel=null;
+ $('voiceToggle').textContent='Start voice';$('voiceMute').disabled=true;$('voiceMute').textContent='Mute both';
+ $('voiceStatus').textContent='Voice is off.';
+}
+function applyVoiceMute(){
+ if(voiceStream)voiceStream.getAudioTracks().forEach(t=>t.enabled=!voiceMuted);
+ if(voiceAudio)voiceAudio.muted=voiceMuted;
+ $('voiceMute').textContent=voiceMuted?'Unmute both':'Mute both';
+ $('voiceStatus').textContent=voiceMuted?'Both microphones and incoming audio are muted.':'Voice connected; microphone and incoming audio are enabled.';
+}
+async function startVoice(){
+ if(!onlineMatch||onlineMatch.status!=='active')throw Error('Voice is available during an active match only.');
+ if(!navigator.mediaDevices?.getUserMedia||!window.RTCPeerConnection)throw Error('This browser does not support voice chat.');
+ const {data:{user}}=await multiplayer.auth.getUser();
+ voiceStream=await navigator.mediaDevices.getUserMedia({audio:true,video:false});
+ voicePeer=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'}]});
+ voiceStream.getTracks().forEach(t=>voicePeer.addTrack(t,voiceStream));
+ voiceAudio=document.createElement('audio');voiceAudio.autoplay=true;voiceAudio.playsInline=true;document.body.appendChild(voiceAudio);
+ voicePeer.ontrack=e=>{voiceAudio.srcObject=e.streams[0];if(voiceMuted)voiceAudio.muted=true;};
+ voiceChannel=multiplayer.channel('chess-voice:'+onlineMatch.id,{config:{private:true}});
+ voiceChannel.on('broadcast',{event:'signal'},async({payload})=>{
+  if(payload.from===user.id)return;
+  if(payload.description){await voicePeer.setRemoteDescription(payload.description);if(payload.description.type==='offer'){const answer=await voicePeer.createAnswer();await voicePeer.setLocalDescription(answer);await voiceChannel.send({type:'broadcast',event:'signal',payload:{from:user.id,description:voicePeer.localDescription}});}}
+  if(payload.candidate){try{await voicePeer.addIceCandidate(payload.candidate);}catch(e){console.warn('ICE candidate rejected',e);}}
+ });
+ voicePeer.onicecandidate=e=>{if(e.candidate)voiceChannel?.send({type:'broadcast',event:'signal',payload:{from:user.id,candidate:e.candidate}});};
+ await new Promise((resolve,reject)=>{voiceChannel.subscribe(s=>{if(s==='SUBSCRIBED')resolve();if(s==='CHANNEL_ERROR'||s==='TIMED_OUT')reject(Error('Could not connect voice signalling.'));});});
+ voiceStarted=true;$('voiceToggle').textContent='Stop voice';$('voiceMute').disabled=false;
+ if(onlineColor==='w'){const offer=await voicePeer.createOffer();await voicePeer.setLocalDescription(offer);await voiceChannel.send({type:'broadcast',event:'signal',payload:{from:user.id,description:voicePeer.localDescription}});}
+ $('voiceStatus').textContent='Voice is connecting. Allow microphone access; both players must start voice.';
+}
+async function toggleVoice(){if(voiceStarted){closeVoice();return;}await startVoice();}
+async function saveAccountOrSignIn(){
+ const email=$('accountEmail').value.trim(),password=$('accountPassword').value;
+ if(!email||password.length<8)throw Error('Enter an email and a password of at least 8 characters.');
+ const {data:{user}}=await multiplayer.auth.getUser();
+ let result;
+ if(user?.is_anonymous)result=await multiplayer.auth.updateUser({email,password});
+ else result=await multiplayer.auth.signInWithPassword({email,password});
+ if(result.error)throw result.error;
+ $('chatMessages').textContent='Account details saved. Check your email if confirmation is requested.';
+ await ensureChatProfile();
+}
+
 function matchMessage(t,bad=false){$('matchStatus').textContent=t;$('matchStatus').style.color=bad?'var(--bad)':'var(--text)';}
 async function initMultiplayer(){
  if(!window.supabase||!window.Chess)throw Error('Online chess libraries did not load. Refresh the page.');
@@ -1736,12 +1848,14 @@ $('onlineFullscreen').onclick=toggleOnlineFullscreen;
 function updateOnlineMatch(m){
  onlineMatch=m;
  if(m.status==='completed'&&window.ChessSamaModes)window.ChessSamaModes.saveOnline(m,onlineColor);onlineChess=onlineChess||new Chess();try{onlineChess.load(m.fen);}catch(e){console.error(e);return;}
- const firstOpen=$('onlineGame').classList.contains('hidden');$('onlineGame').classList.remove('hidden');if(firstOpen&&m.status==='active')setOnlineFullscreen(true);if(m.status!=='waiting')$('roomShare').classList.add('hidden');$('onlineGameInfo').textContent=m.time_control+' · You are '+(onlineColor==='w'?'White':'Black');paintOnlineClocks();renderOnlineBoard();
+ const firstOpen=$('onlineGame').classList.contains('hidden');$('onlineGame').classList.remove('hidden');if(firstOpen)loadMatchChat().catch(e=>chatStatus(e.message,true));if(firstOpen&&m.status==='active')setOnlineFullscreen(true);if(m.status!=='waiting')$('roomShare').classList.add('hidden');$('onlineGameInfo').textContent=m.time_control+' · You are '+(onlineColor==='w'?'White':'Black');paintOnlineClocks();renderOnlineBoard();
  setOnlineFullscreen($('onlineGame').classList.contains('online-game-fullscreen')||m.status==='active');
  $('onlineStatus').textContent=m.status==='waiting'?'Waiting for an opponent…':m.status==='completed'?'Game over · '+(m.result||'Draw'):(onlineChess.turn()===onlineColor?'Your turn':'Opponent’s turn');
 }
 function watchMatch(id){
  if(onlineChannel)multiplayer.removeChannel(onlineChannel);if(onlinePoll)clearInterval(onlinePoll);
+ closeVoice();
+
  onlineChannel=multiplayer.channel('chess-match-'+id).on('postgres_changes',{event:'UPDATE',schema:'public',table:'chess_matches',filter:'id=eq.'+id},p=>updateOnlineMatch(p.new)).subscribe();
  onlinePoll=setInterval(async()=>{const {data,error}=await multiplayer.from('chess_matches').select('*').eq('id',id).maybeSingle();if(!error&&data)updateOnlineMatch(data);},2500);
 }
@@ -1756,6 +1870,14 @@ $('createRoom').onclick=()=>startOnline('create',{time_control:$('matchTime').va
 $('joinRoom').onclick=()=>startOnline('join',{room_code:$('roomCodeInput').value.trim().toUpperCase()});
 $('copyRoomCode').onclick=()=>navigator.clipboard?.writeText($('roomCodeDisplay').textContent).then(()=>matchMessage('Room code copied.')).catch(()=>matchMessage('Copy the room code manually.'));
 $('resignMatch').onclick=async()=>{if(!onlineMatch||!confirm('Resign this game?'))return;try{const r=await matchAction('resign',{match_id:onlineMatch.id});updateOnlineMatch(r.match);}catch(e){matchMessage(e.message,true);}};
+$('saveChatUsername').onclick=()=>saveChatUsername().catch(e=>chatStatus(e.message,true));
+$('sendChat').onclick=()=>sendMatchChat().catch(e=>matchMessage(e.message,true));
+$('chatInput').addEventListener('keydown',e=>{if(e.key==='Enter')$('sendChat').click();});
+$('reportOpponent').onclick=()=>reportMatchOpponent().catch(e=>matchMessage(e.message,true));
+$('voiceToggle').onclick=()=>toggleVoice().catch(e=>{$('voiceStatus').textContent=e.message;closeVoice();});
+$('voiceMute').onclick=()=>{voiceMuted=!voiceMuted;applyVoiceMute();};
+$('accountButton').onclick=()=>saveAccountOrSignIn().catch(e=>chatStatus(e.message,true));
+
 
 async function init() {
   loadSettings();
