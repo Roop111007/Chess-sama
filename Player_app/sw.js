@@ -1,9 +1,8 @@
 // Chess-sama service worker.
 // - App shell + engine files: network-first, cached copy used when offline.
-// - Puzzle batches (Data/puzzles-batch-*.json, ~1.2 MB each, 118 files) are NOT cached here:
-//   the app stores them in IndexedDB, so caching them again would double the storage use.
+// - Puzzle batches are stored in IndexedDB and are not cached here.
 // - Anything under /api/ is never touched.
-const CACHE = 'chess-sama-player-v15';
+const CACHE = 'chess-sama-player-v16';
 
 const FILES = [
   './',
@@ -12,6 +11,7 @@ const FILES = [
   './puzzles-pack.js',
   './chess-modes.js',
   './manifest.webmanifest',
+  './icons/chess-sama-icon.svg',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './Data/catalog.json',
@@ -42,8 +42,8 @@ self.addEventListener('fetch', event => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
   if (url.pathname.includes('/api/')) return;
-  if (/\/Data\/puzzles-batch-\d+\.json$/.test(url.pathname)) return; // let the browser fetch it directly
-  if (request.headers.has('range')) return;                          // never cache partial responses
+  if (/\/Data\/puzzles-batch-\d+\.json$/.test(url.pathname)) return;
+  if (request.headers.has('range')) return;
 
   event.respondWith((async () => {
     const cache = await caches.open(CACHE);
