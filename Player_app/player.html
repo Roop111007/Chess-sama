@@ -2200,7 +2200,7 @@ $('createRoom').onclick=()=>startOnline('create',{time_control:$('matchTime').va
 $('joinRoom').onclick=()=>startOnline('join',{room_code:$('roomCodeInput').value.trim().toUpperCase()});
 $('copyRoomCode').onclick=()=>navigator.clipboard?.writeText($('roomCodeDisplay').textContent).then(()=>matchMessage('Room code copied.')).catch(()=>matchMessage('Copy the room code manually.'));
 $('resignMatch').onclick=async()=>{if(!onlineMatch||!confirm('Resign this game?'))return;try{const r=await matchAction('resign',{match_id:onlineMatch.id});updateOnlineMatch(r.match);}catch(e){matchMessage(e.message,true);}};
-$('saveChatUsername').onclick=()=>saveChatUsername().catch(e=>chatStatus(e.message,true));
+
 $('sendChat').onclick=()=>sendMatchChat().catch(e=>matchMessage(e.message,true));
 $('chatInput').addEventListener('keydown',e=>{if(e.key==='Enter')$('sendChat').click();});
 $('reportOpponent').onclick=()=>reportMatchOpponent().catch(e=>matchMessage(e.message,true));
