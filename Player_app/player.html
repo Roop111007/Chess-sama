@@ -322,6 +322,13 @@ main:has(.play-screen:not(.hidden)){max-width:none;margin:0;padding:0}
       <div class="panel">
         <h2>Play online</h2><p>Find an opponent or create a private room.</p>
         <label class="setting">Time control <select id="matchTime"><option>1+0</option><option>3+0</option><option>3+2</option><option selected>5+0</option><option>10+0</option><option>15+10</option></select></label>
+        <section class="panel" style="margin-top:12px;padding:14px">
+          <h3>Required player account</h3>
+          <p class="small muted">A verified email account and unique username are required before you can enter online matchmaking. This lets moderators identify and suspend abusive accounts.</p>
+          <div class="row"><input id="accountEmail" type="email" autocomplete="email" placeholder="Email address" style="min-width:0;flex:1"><input id="accountPassword" type="password" autocomplete="new-password" placeholder="Password" style="min-width:0;flex:1"><button id="accountButton" type="button">Link email</button><button id="accountSignIn" type="button">Sign in</button></div>
+          <div class="row" style="margin-top:8px"><input id="chatUsername" maxlength="18" placeholder="Username (3–18 letters, numbers or _)"><button id="saveChatUsername" type="button">Save username</button></div>
+          <div class="small muted" id="accountRequirementStatus">Link or sign in to a permanent account, then save your username.</div>
+        </section>
         <div class="row" style="margin-top:14px"><button class="primary" id="findMatch">Find opponent</button><button id="createRoom">Create private room</button></div>
         <div class="row" style="margin-top:12px"><input id="roomCodeInput" maxlength="6" placeholder="Room code" aria-label="Room code" style="min-width:0;flex:1;text-transform:uppercase"><button id="joinRoom">Join room</button></div>
         <div class="status" id="matchStatus" aria-live="polite">Open Match to connect.</div>
@@ -332,13 +339,10 @@ main:has(.play-screen:not(.hidden)){max-width:none;margin:0;padding:0}
         <div id="onlineBoard" class="board" style="max-width:560px;margin:auto"></div><div class="status" id="onlineStatus">Waiting for opponent…</div>
         <section class="panel" style="margin-top:12px;padding:14px">
           <h2>Match chat</h2>
-          <div class="row"><input id="chatUsername" maxlength="18" placeholder="Username (3–18 letters, numbers or _)"><button id="saveChatUsername" type="button">Save username</button></div>
           <div id="chatMessages" class="status" aria-live="polite" style="height:150px;overflow:auto;white-space:pre-wrap;text-align:left"></div>
           <div class="row"><input id="chatInput" maxlength="500" placeholder="Message your opponent" style="min-width:0;flex:1"><button id="sendChat" type="button">Send</button></div>
           <div class="row" style="margin-top:8px"><button id="reportOpponent" type="button">Report opponent</button><button id="voiceToggle" type="button">Start voice</button><button id="voiceMute" type="button" disabled>Mute both</button></div>
           <div class="small muted" id="voiceStatus">Voice is optional and only available in this match.</div>
-          <div class="row" style="margin-top:10px"><input id="accountEmail" type="email" autocomplete="email" placeholder="Email for account" style="min-width:0;flex:1"><input id="accountPassword" type="password" autocomplete="new-password" placeholder="Password" style="min-width:0;flex:1"><button id="accountButton" type="button">Link email</button><button id="accountSignIn" type="button">Sign in</button></div>
-          <div class="small muted">A username is shown in match chat. Add an email and password to make the anonymous session recoverable; email confirmation may be required.</div>
           <div id="moderatorPanel" class="hidden" style="margin-top:14px;border-top:1px solid #ffffff22;padding-top:12px">
             <h2>Moderator tools</h2><button id="refreshReports" type="button">Load reports</button>
             <div id="moderationReports" class="status" style="text-align:left;white-space:normal">Moderator access only.</div>
@@ -1692,11 +1696,14 @@ async function ensureChatProfile(){
  return user;
 }
 async function saveChatUsername(){
- const user=await ensureChatProfile(),username=$('chatUsername').value.trim();
- if(!user)throw Error('Sign in first.');
+ await initMultiplayer();
+ const {data:{user},error:authError}=await multiplayer.auth.getUser();if(authError)throw authError;
+ const username=$('chatUsername').value.trim();
+ if(!user||user.is_anonymous)throw Error('Link a permanent email account or sign in before choosing a username.');
  if(!/^[A-Za-z0-9_]{3,18}$/.test(username))throw Error('Use 3–18 letters, numbers or underscores.');
  const {error}=await multiplayer.from('chess_profiles').upsert({user_id:user.id,username,updated_at:new Date().toISOString()},{onConflict:'user_id'});
  if(error)throw error;
+ $('accountRequirementStatus').textContent='Account and username saved. Online matchmaking is unlocked.';
  $('chatMessages').textContent='Username saved as '+username+'.';
 }
 async function renderChatMessage(row){
@@ -1709,7 +1716,7 @@ async function loadMatchChat(){
  if(!onlineMatch||!multiplayer)return;
  if(chatChannel)multiplayer.removeChannel(chatChannel);chatChannel=null;chatMatchId=onlineMatch.id;chatSeen.clear();$('chatMessages').textContent='';
  const user=await ensureChatProfile();
- if(user?.is_anonymous){chatStatus('Create or link an email account to use match chat and voice. Your username can be saved first.');return;}
+ if(user?.is_anonymous){chatStatus('A permanent account and username are required for online chat and voice.');return;}
  const {data,error}=await multiplayer.from('chess_chat_messages').select('*').eq('match_id',onlineMatch.id).order('created_at',{ascending:true}).limit(100);
  if(error){chatStatus('Chat is unavailable: '+error.message,true);return;}
  for(const row of data||[])await renderChatMessage(row);
@@ -1806,6 +1813,7 @@ async function refreshModerationReports(){
  }
 }
 async function saveAccountOrSignIn(){
+ await initMultiplayer();
  const email=$('accountEmail').value.trim(),password=$('accountPassword').value;
  if(!email)throw Error('Enter an email address.');
  const {data:{user}}=await multiplayer.auth.getUser();
@@ -1813,7 +1821,7 @@ async function saveAccountOrSignIn(){
   if(email!==user.email)throw Error('This account already has a different email. Use Sign in to switch accounts.');
   if(!password)throw Error('Enter a password to finish securing this account.');
   const {error:pwError}=await multiplayer.auth.updateUser({password});if(pwError)throw pwError;
-  chatStatus('Password saved. Your account is now recoverable with email and password.');
+  $('accountRequirementStatus').textContent='Permanent account linked. Save your username to unlock online play.';chatStatus('Password saved. Your account is now recoverable with email and password.');
   await ensureChatProfile();if(onlineMatch)await loadMatchChat();return;
  }
  const {error}=await multiplayer.auth.updateUser({email});
@@ -1822,16 +1830,17 @@ async function saveAccountOrSignIn(){
  const {data:{user:updated}}=await multiplayer.auth.getUser();
  if(updated?.is_anonymous){chatStatus('Check your email and confirm the address. After confirmation, return here and press Link email again to set your password.');return;}
  if(password){const {error:pwError}=await multiplayer.auth.updateUser({password});if(pwError)throw pwError;}
- chatStatus('Email linked to this account. Your username and match identity are preserved.');
+ $('accountRequirementStatus').textContent='Email linked. Save your username to unlock online play.';chatStatus('Email linked to this account. Your username and match identity are preserved.');
  await ensureChatProfile();if(onlineMatch)await loadMatchChat();
 }
 async function signInPermanentAccount(){
+ await initMultiplayer();
  const email=$('accountEmail').value.trim(),password=$('accountPassword').value;
  if(!email||!password)throw Error('Enter your email and password.');
  const {error}=await multiplayer.auth.signInWithPassword({email,password});if(error)throw error;
  const {data:{user}}=await multiplayer.auth.getUser();
  if(user?.is_anonymous)throw Error('Please confirm the email link before signing in.');
- chatStatus('Signed in. Your permanent account is ready for chat.');
+ $('accountRequirementStatus').textContent='Signed in. Save or confirm your username to unlock online play.';chatStatus('Signed in. Your permanent account is ready for chat.');
  await ensureChatProfile();
  if(onlineMatch)await loadMatchChat();
 }
@@ -1917,8 +1926,17 @@ function watchMatch(id){
  onlineChannel=multiplayer.channel('chess-match-'+id).on('postgres_changes',{event:'UPDATE',schema:'public',table:'chess_matches',filter:'id=eq.'+id},p=>updateOnlineMatch(p.new)).subscribe();
  onlinePoll=setInterval(async()=>{const {data,error}=await multiplayer.from('chess_matches').select('*').eq('id',id).maybeSingle();if(!error&&data)updateOnlineMatch(data);},2500);
 }
+async function requirePermanentPlayer(){
+ const {data:{user},error}=await multiplayer.auth.getUser();if(error)throw error;
+ if(!user||user.is_anonymous)throw Error('Online play requires a permanent email account. Link your email or sign in first.');
+ const {data:profile,error:profileError}=await multiplayer.from('chess_profiles').select('username').eq('user_id',user.id).maybeSingle();
+ if(profileError)throw profileError;
+ if(!profile?.username||!/^[A-Za-z0-9_]{3,18}$/.test(profile.username))throw Error('Save a valid username before entering online matchmaking.');
+ $('accountRequirementStatus').textContent='Signed in as '+profile.username+'. Online matchmaking is unlocked.';
+ return {user,profile};
+}
 async function startOnline(action,extra={}){
- try{matchMessage('Connecting…');await initMultiplayer();const r=await matchAction(action,extra);onlineColor=r.player_color;onlineChess=new Chess();updateOnlineMatch(r.match);watchMatch(r.match.id);if(r.match.status==='waiting'){$('roomShare').classList.remove('hidden');$('roomCodeDisplay').textContent=r.match.room_code;matchMessage('Waiting for another player. Share the room code if this is a private game.');}else matchMessage('Opponent found. Game started!');}
+ try{matchMessage('Checking account…');await initMultiplayer();await requirePermanentPlayer();matchMessage('Connecting…');const r=await matchAction(action,extra);onlineColor=r.player_color;onlineChess=new Chess();updateOnlineMatch(r.match);watchMatch(r.match.id);if(r.match.status==='waiting'){$('roomShare').classList.remove('hidden');$('roomCodeDisplay').textContent=r.match.room_code;matchMessage('Waiting for an opponent. Share the room code if this is a private game.');}else matchMessage('Opponent found. Game started!');}
  catch(e){matchMessage(e.message||'Could not start match.',true);}
 }
 $('puzzlesTab').onclick=()=>{$('puzzlesTab').classList.add('active');$('matchTab').classList.remove('active');$('puzzlesHome').classList.remove('hidden');$('matchHome').classList.add('hidden');};
