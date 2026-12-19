@@ -3,13 +3,14 @@
 // - Puzzle batches (Data/puzzles-batch-*.json, ~1.2 MB each, 118 files) are NOT cached here:
 //   the app stores them in IndexedDB, so caching them again would double the storage use.
 // - Anything under /api/ is never touched.
-const CACHE = 'chess-sama-player-v9';
+const CACHE = 'chess-sama-player-v10';
 
 const FILES = [
   './',
   './index.html',
   './player.html',
   './puzzles-pack.js',
+  './chess-modes.js',
   './manifest.webmanifest',
   './icons/icon-192.png',
   './icons/icon-512.png',
