@@ -1708,14 +1708,19 @@ async function renderChatMessage(row){
 async function loadMatchChat(){
  if(!onlineMatch||!multiplayer)return;
  if(chatChannel)multiplayer.removeChannel(chatChannel);chatSeen.clear();$('chatMessages').textContent='';
+ const user=await ensureChatProfile();
+ if(user?.is_anonymous){chatStatus('Create or link an email account to use match chat and voice. Your username can be saved first.');return;}
  const {data,error}=await multiplayer.from('chess_chat_messages').select('*').eq('match_id',onlineMatch.id).order('created_at',{ascending:true}).limit(100);
  if(error){chatStatus('Chat is unavailable: '+error.message,true);return;}
  for(const row of data||[])await renderChatMessage(row);
  chatChannel=multiplayer.channel('chess-chat-'+onlineMatch.id).on('postgres_changes',{event:'INSERT',schema:'public',table:'chess_chat_messages',filter:'match_id=eq.'+onlineMatch.id},p=>renderChatMessage(p.new)).subscribe();
- await ensureChatProfile();
+ refreshModerationReports().catch(()=>{});
 }
+let lastChatSentAt=0;
 async function sendMatchChat(){
  const body=$('chatInput').value.trim();if(!body||!onlineMatch)return;
+ if(Date.now()-lastChatSentAt<1500)throw Error('Please wait a moment before sending another message.');
+ lastChatSentAt=Date.now();
  const {data:{user}}=await multiplayer.auth.getUser();if(!user)throw Error('Sign in first.');
  const {error}=await multiplayer.from('chess_chat_messages').insert({match_id:onlineMatch.id,sender_id:user.id,body});
  if(error)throw error;$('chatInput').value='';
