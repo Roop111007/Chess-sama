@@ -15,7 +15,7 @@ function failEngine(reason, sourceWorker){
   worker=null;task=null;busy=false;ready=false;resetting=false;engineFailed=true;
   try{failedWorker?.terminate();}catch(_){}
   const error=new Error(reason);
-  if(activeTask?.type==='eval')activeTask.reject?.(error);
+  if(activeTask?.type==='eval'||activeTask?.type==='review')activeTask.reject?.(error);
   const botTask=activeTask?.type==='bot'?activeTask:queued.find(x=>x.type==='bot');
   for(const item of queued){if(item!==botTask)item.reject?.(error);}
   if(botTask)playFallbackBot(botTask,reason);
@@ -225,7 +225,7 @@ function run(){
   }
 }
 function releaseEngine(){
-  if(task?.type==='eval'||taskQueue.some(x=>x.type==='eval'))return false;
+  if(task?.type==='eval'||task?.type==='review'||taskQueue.some(x=>x.type==='eval'||x.type==='review'))return false;
   clearTimeout(startupTimer);startupTimer=null;
   clearTimeout(searchTimer);searchTimer=null;
   const old=worker;
