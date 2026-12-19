@@ -268,6 +268,26 @@ main:has(.play-screen:not(.hidden)){max-width:none;margin:0;padding:0}
 @media(min-width:600px){#chessModes .bot-setup-card{max-width:680px;margin-left:auto;margin-right:auto;padding:28px}#chessModes .bot-field{max-width:100%}}
 
 \n/* Bot controls: blue primary actions and a clear move-list return path. */\n#botGamePanel .bot-actions button{background:#2563eb!important;color:#fff!important;border-color:#3b82f6!important;font-weight:800}\n#botGamePanel .bot-drawer-head{gap:8px;flex-wrap:wrap}\n#botGamePanel .bot-return-button{background:#2563eb;color:#fff;border-color:#3b82f6;font-weight:750}\n
+/* Dedicated settings screen and compact mobile game layout. */
+.settings-screen-open{position:fixed!important;inset:0!important;z-index:20000!important;display:block!important;overflow:auto!important;margin:0!important;padding:max(20px,env(safe-area-inset-top)) 18px max(24px,env(safe-area-inset-bottom))!important;border-radius:0!important;background:#0b1220!important}
+.settings-screen-open .row{display:flex;flex-direction:column;align-items:flex-start;gap:18px}
+.settings-screen-open .setting{font-size:16px;min-height:34px}
+.settings-screen-open input[type=checkbox]{width:20px;height:20px;accent-color:#79d6bd}
+#botGamePanel #botSettingsButton{position:absolute;top:8px;right:8px;z-index:2;width:42px;height:42px;padding:0;border-radius:50%;font-size:22px}
+#botGamePanel.bot-game-fullscreen{padding-left:max(6px,env(safe-area-inset-left))!important;padding-right:max(6px,env(safe-area-inset-right))!important}
+#botGamePanel.bot-game-fullscreen .bot-board-area{width:100%;max-width:760px;grid-template-columns:16px minmax(0,1fr)!important;gap:5px!important}
+#botGamePanel.bot-game-fullscreen #botBoard{width:min(calc(100vw - 42px),calc(100dvh - 190px),760px)!important;max-width:none!important}
+#botGamePanel #learnFeedback:empty,#botGamePanel #botRatingResult:empty{display:none!important}
+#botGamePanel #botStatus:empty{display:none!important}
+#botGamePanel.bot-game-fullscreen #botClock{flex:none}
+@media(max-width:520px){
+ #botGamePanel.bot-game-fullscreen{gap:4px!important}
+ #botGamePanel.bot-game-fullscreen #botGameTitle{padding-right:44px}
+ #botGamePanel.bot-game-fullscreen #botBoard{width:min(calc(100vw - 42px),calc(100dvh - 210px))!important}
+ #botGamePanel.bot-game-fullscreen .bot-actions button{min-height:40px}
+}
+body.settings-screen-active{overflow:hidden}
+
 /* Make chess clocks easy to read on phones and desktop. */
 #whiteClock,#blackClock{font-size:clamp(30px,8vw,48px)!important;line-height:1.15;font-weight:900;font-variant-numeric:tabular-nums}
 #onlineGame .metric{padding:14px 10px;min-height:88px}
@@ -321,6 +341,7 @@ main:has(.play-screen:not(.hidden)){max-width:none;margin:0;padding:0}
         <label class="setting"><input type="checkbox" id="legalmoves" checked> Show legal moves</label>
         <label class="setting"><input type="checkbox" id="hidePuzzleEval"> Hide evaluation bar in puzzles</label>
         <label class="setting"><input type="checkbox" id="expertMode"> Expert mode: hide clocks in timed bot matches</label>
+        <label class="setting"><input type="checkbox" id="premove"> Enable premoves in bot games</label>
         <label class="setting">Board <select id="boardtheme"><option value="classic">Classic</option><option value="forest">Forest</option><option value="midnight">Midnight</option><option value="wood">Wood</option></select></label>
         <label class="setting">Pieces <select id="piecestyle"><option value="classic">Classic</option><option value="bold">Bold</option><option value="outline">Outline</option><option value="soft">Soft</option></select></label>
       </div>
@@ -1625,7 +1646,7 @@ function loadSettings() {
   try {
     const bt = localStorage.getItem('chessforge_boardtheme'); if (bt) $('boardtheme').value = bt;
     const ps = localStorage.getItem('chessforge_piecestyle'); if (ps) { pieceStyle = ps; $('piecestyle').value = ps; }
-    for (const id of ['hints', 'auto', 'sound', 'legalmoves', 'hidePuzzleEval', 'expertMode']) {
+    for (const id of ['hints', 'auto', 'sound', 'legalmoves', 'hidePuzzleEval', 'expertMode', 'premove']) {
       const v = localStorage.getItem('chessforge_' + id) ?? (id === 'expertMode' ? localStorage.getItem('chessforge_expertUntimed') : null);
       if (v !== null) $(id).checked = v === '1';
     }
@@ -1639,8 +1660,21 @@ const saveSetting = (k, v) => { try { localStorage.setItem('chessforge_' + k, v)
  * ===================================================================== */
 $('backhome').onclick = () => show('home');
 $('playhome').onclick = () => { cancelPuzzle(); show('home'); };
-$('settingsToggle').onclick = () => $('settingsPanel').classList.toggle('hidden');
-$('closeSettings').onclick = () => $('settingsPanel').classList.add('hidden');
+function openSettingsScreen(){
+  const panel=$('settingsPanel');
+  if(panel.parentElement!==document.body)document.body.appendChild(panel);
+  panel.classList.remove('hidden');
+  panel.classList.add('settings-screen-open');
+  document.body.classList.add('settings-screen-active');
+}
+function closeSettingsScreen(){
+  $('settingsPanel').classList.add('hidden');
+  $('settingsPanel').classList.remove('settings-screen-open');
+  document.body.classList.remove('settings-screen-active');
+}
+$('settingsToggle').onclick = openSettingsScreen;
+$('closeSettings').onclick = closeSettingsScreen;
+$('premove').addEventListener('change',e=>saveSetting('premove',e.target.checked?'1':'0'));
 $('chooseDifficulty').onclick = () => $('levelgrid').classList.toggle('hidden');
 $('backlist').onclick = () => openLevel(currentLevel, Math.floor(Math.max(0, currentPuzzleNumber - 1) / PAGE_SIZE));
 $('resume').onclick = async () => {
