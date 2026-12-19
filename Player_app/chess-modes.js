@@ -50,7 +50,7 @@ function initEngine(){
         if(line.startsWith('info ')&&task?.type==='eval'){
           const cp=line.match(/\bscore cp (-?\d+)/),mate=line.match(/\bscore mate (-?\d+)/);
           if(cp)task.score=(task.fen.split(' ')[1]==='b'?-1:1)*(+cp[1]);
-          if(mate)task.score=(task.fen.split(' ')[1]==='b'?-1:1)*(+mate[1]>0?10000:-10000);
+          if(mate)task.score=(task.fen.split(' ')[1]==='b'?-1:1)*(Math.sign(+mate[1])* (9999+Math.abs(+mate[1])));
           return;
         }
         if(!line.startsWith('bestmove'))return;
