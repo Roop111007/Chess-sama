@@ -331,7 +331,46 @@ async function finishBot(){if(!game||!game.game_over()||game.__saved)return;game
 async function saveOnline(m,c){if(!m||m.status!=='completed'||saved.has(m.id))return;saved.add(m.id);try{const g=new Chess();(m.moves||[]).forEach(s=>{try{g.move(s);}catch(_){}});const row=await save({type:'online',matchId:m.id,opponent:'Online opponent',color:c||'w',result:m.result||'*',pgn:g.pgn(),fen:m.fen,moves:m.moves||[]});const rating=await applyRating(m.id,'online');$('onlineStatus').textContent+=' · Rating '+(rating.delta>0?'+':'')+rating.delta+' → '+rating.rating_after;await review(row);}catch(e){saved.delete(m.id);console.warn('History save/rating failed',e);}}
 async function history(){const box=$('historyList');box.textContent='Loading…';try{const c=await supa(),q=await c.from('chess_game_history').select('*').order('played_at',{ascending:false}).limit(100);if(q.error)throw q.error;box.innerHTML='';if(!q.data.length){box.textContent='No completed games yet.';return;}q.data.forEach(row=>{const card=el('div',undefined,'panel');card.style.margin='8px 0';card.append(el('strong',(row.game_type==='bot'?'Vs Stockfish':'Online game')+' · '+row.result));card.append(el('p',new Date(row.played_at).toLocaleString()+' · '+(row.moves||[]).length+' half-moves','small muted'));const b=el('button','Review game','primary');b.onclick=()=>review(row);card.append(b);box.append(card);});}catch(e){box.textContent='Could not load history: '+e.message;}}
 
-async function review(row){reviewGame=row;['historyPanel','ratingPanel','botGamePanel','botSetup','onlineGame'].forEach(id=>$(id)?.classList.add('hidden'));$('reviewPanel').classList.remove('hidden');const ratedRef=row.game_type==='online'?row.match_id:row.id;$('reviewRating').textContent=lastRatingUpdate&&ratedRef===lastRatedGameId?'Rating update: '+lastRatingUpdate.rating_before+' → '+lastRatingUpdate.rating_after+' ('+(lastRatingUpdate.delta>0?'+':'')+lastRatingUpdate.delta+')':'';$('reviewSummary').textContent='Analysing each position with Stockfish…';initEngine();const g=new Chess(),fens=[g.fen()],sides=[];for(const san of row.moves||[]){sides.push(g.turn());try{g.move(san);fens.push(g.fen());}catch(_){break;}}let out=Array.isArray(row.analysis?.moves)?row.analysis.moves:null;const scores=[];for(let i=0;i<fens.length;i++){scores.push(await evaluate(fens[i]));if(i%4===0)$('reviewSummary').textContent='Analysing position '+(i+1)+' of '+fens.length+'…';}if(!out){out=[];for(let i=0;i<sides.length;i++){const a=scores[i],b=scores[i+1],delta=sides[i]==='w'?b-a:a-b,loss=Math.max(0,-delta);let label=delta>=100?'Brilliant':loss<15?'Best':loss<40?'Excellent':loss<80?'Good':loss<150?'Inaccuracy':loss<300?'Mistake':'Blunder';out.push({san:row.moves[i],loss,label,ply:i});}}out.forEach((x,i)=>{x.score=scores[i+1]??0;});try{const c=await supa();if(row.id)await c.from('chess_game_history').update({analysis:{moves:out,engine:'Stockfish',depth:12}}).eq('id',row.id);}catch(e){console.warn('Could not cache analysis',e);}reviewRows=out;const counts={};out.forEach(x=>counts[x.label]=(counts[x.label]||0)+1);$('reviewSummary').textContent=out.length+' moves analysed · '+(counts.Blunder||0)+' blunders · '+(counts.Mistake||0)+' mistakes · '+(counts.Inaccuracy||0)+' inaccuracies';const list=$('reviewMoves');list.innerHTML='';out.forEach((x,i)=>{const b=el('button',(Math.floor(i/2)+1)+(i%2? '… ':' . ')+x.san+' — '+x.label);b.style.display='block';b.style.width='100%';b.style.margin='4px 0';b.textContent+=' · '+(x.loss/100).toFixed(2)+'p loss';b.onclick=()=>showPly(row,i,x);list.append(b);});if(out.length)showPly(row,0,out[0]);$('reviewPrev').onclick=()=>showPly(row,reviewIndex-1,out[reviewIndex-1]);$('reviewNext').onclick=()=>showPly(row,reviewIndex+1,out[reviewIndex+1]);}
+async function review(row){
+ reviewGame=row;
+ ['historyPanel','ratingPanel','botGamePanel','botSetup','onlineGame'].forEach(id=>$(id)?.classList.add('hidden'));
+ $('reviewPanel').classList.remove('hidden');
+ $('reviewSummary').textContent='Opening game review…';
+ $('reviewRating').textContent=lastRatingUpdate&&((row.game_type==='online'?row.match_id:row.id)===lastRatedGameId)?'Rating update: '+lastRatingUpdate.rating_before+' → '+lastRatingUpdate.rating_after+' ('+(lastRatingUpdate.delta>0?'+':'')+lastRatingUpdate.delta+')':'';
+ const g=new Chess(),fens=[g.fen()],sides=[],moves=[];
+ for(const san of row.moves||[]){sides.push(g.turn());try{g.move(san);moves.push(san);fens.push(g.fen());}catch(_){break;}}
+ if(!moves.length){$('reviewSummary').textContent='This game has no moves to review.';return;}
+ let out=Array.isArray(row.analysis?.moves)?row.analysis.moves.map(x=>({...x})):moves.map((san,ply)=>({san,loss:0,label:'Analysing',ply,score:0}));
+ reviewRows=out;
+ const list=$('reviewMoves');list.innerHTML='';
+ const paint=()=>{list.innerHTML='';out.forEach((x,i)=>{const b=el('button',(Math.floor(i/2)+1)+(i%2?'… ':' . ')+x.san+' — '+x.label);b.style.display='block';b.style.width='100%';b.style.margin='4px 0';b.textContent+=' · '+(Math.max(0,x.loss||0)/100).toFixed(2)+'p loss';b.onclick=()=>showPly(row,i,x);list.append(b);});};
+ paint();showPly(row,0,out[0]);
+ $('reviewSummary').textContent='Game review opened · analysing '+moves.length+' moves with Stockfish…';
+ try{
+  initEngine();
+  const scores=[];
+  for(let i=0;i<fens.length;i++){
+   scores.push(await evaluate(fens[i]));
+   $('reviewSummary').textContent='Game review · analysing position '+(i+1)+' of '+fens.length+'…';
+  }
+  if(!Array.isArray(row.analysis?.moves)){
+   out=[];
+   for(let i=0;i<moves.length;i++){
+    const a=scores[i],b=scores[i+1],delta=sides[i]==='w'?b-a:a-b,loss=Math.max(0,-delta);
+    const label=loss<15?'Best':loss<40?'Excellent':loss<80?'Good':loss<150?'Inaccuracy':loss<300?'Mistake':'Blunder';
+    out.push({san:moves[i],loss,label,ply:i});
+   }
+  }
+  out.forEach((x,i)=>{x.score=scores[i+1]??0;});
+  try{const db=await supa();if(row.id)await db.from('chess_game_history').update({analysis:{moves:out,engine:'Stockfish',depth:10}}).eq('id',row.id);}catch(e){console.warn('Could not cache analysis',e);}
+  reviewRows=out;paint();
+  const counts={};out.forEach(x=>counts[x.label]=(counts[x.label]||0)+1);
+  $('reviewSummary').textContent=out.length+' moves analysed · '+(counts.Blunder||0)+' blunders · '+(counts.Mistake||0)+' mistakes · '+(counts.Inaccuracy||0)+' inaccuracies';
+  showPly(row,0,out[0]);
+  $('reviewPrev').onclick=()=>showPly(row,reviewIndex-1,out[reviewIndex-1]);
+  $('reviewNext').onclick=()=>showPly(row,reviewIndex+1,out[reviewIndex+1]);
+ }catch(e){$('reviewSummary').textContent='Game review opened, but engine analysis failed: '+e.message;console.error(e);}
+}
 let reviewIndex=0,reviewRows=[];
 function showPly(row,i,x){reviewIndex=Math.max(0,Math.min(i,reviewRows.length-1));const g=new Chess();for(let j=0;j<=reviewIndex;j++)g.move(row.moves[j]);drawBoard($('reviewBoard'),g,null,true,()=>{});updateEvalBar('reviewEvalBar',x.score||0,x.loss/100);const reason=x.label==='Blunder'?'This move gave away '+(x.loss/100).toFixed(2)+' pawns of evaluation. Look for an opponent reply that wins material, creates a direct threat, or improves king safety.':x.label==='Mistake'?'This move lost about '+(x.loss/100).toFixed(2)+' pawns. A stronger continuation keeps more of the position’s advantage.':x.label==='Inaccuracy'?'This move slightly worsened the position by about '+(x.loss/100).toFixed(2)+' pawns.':x.label==='Brilliant'?'The engine evaluation improved by about '+(Math.abs(x.loss)/100).toFixed(2)+' pawns; this is a strong tactical or positional resource.':x.label+' move: estimated evaluation loss '+(x.loss/100).toFixed(2)+' pawns.';$('reviewMoveLabel').textContent='Move '+(reviewIndex+1)+' / '+reviewRows.length+' · '+(Math.floor(reviewIndex/2)+1)+(reviewIndex%2?'…':' .')+' '+x.san+' · '+x.label+' · loss '+(x.loss/100).toFixed(2)+' pawns. '+reason;$('reviewPrev').disabled=reviewIndex===0;$('reviewNext').disabled=reviewIndex>=reviewRows.length-1;}
 
