@@ -329,6 +329,19 @@ body.settings-screen-active{overflow:hidden}
 #onlineBoard .online-premove-source{opacity:.24!important}
 #onlineBoard .online-premove-target{background:color-mix(in srgb,#72c7ff var(--online-premove-tint,28%),var(--light))!important;box-shadow:inset 0 0 0 3px #79caff!important}
 #onlineBoard .online-premove-target:after{content:'';position:absolute;inset:0;background:linear-gradient(135deg,#9cddff55,#1676c955);pointer-events:none}
+
+/* Mobile account form: stack controls so they remain readable and tappable. */
+#requiredPlayerAccount .account-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#requiredPlayerAccount .account-fields input{width:100%;min-width:0;min-height:50px;padding:12px 14px;font-size:16px}
+#requiredPlayerAccount .account-fields button{min-height:50px;padding:10px 12px}
+#requiredPlayerAccount .username-fields{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px}
+#requiredPlayerAccount #chatUsername{width:100%;min-width:0;min-height:50px;padding:12px 14px;font-size:16px}
+@media(max-width:600px){
+ #requiredPlayerAccount{padding:18px!important}
+ #requiredPlayerAccount .account-fields,#requiredPlayerAccount .username-fields{grid-template-columns:minmax(0,1fr)}
+ #requiredPlayerAccount .account-fields button,#requiredPlayerAccount .username-fields button{width:100%;min-height:50px}
+ #requiredPlayerAccount h3{font-size:21px}
+}
 </style>
 </head>
 <body>
@@ -388,8 +401,8 @@ body.settings-screen-active{overflow:hidden}
         <section id="requiredPlayerAccount" class="panel" style="margin-top:12px;padding:14px">
           <h3>Required player account</h3>
           <p class="small muted">A verified email account and unique username are required before you can enter online matchmaking. This lets moderators identify and suspend abusive accounts.</p>
-          <div class="row"><input id="accountEmail" type="email" autocomplete="email" placeholder="Email address" style="min-width:0;flex:1"><input id="accountPassword" type="password" autocomplete="new-password" placeholder="Password" style="min-width:0;flex:1"><button id="accountButton" type="button">Link email</button><button id="accountSignIn" type="button">Sign in</button></div>
-          <div class="row" style="margin-top:8px"><input id="chatUsername" maxlength="18" placeholder="Username (3–18 letters, numbers or _)"><button id="saveChatUsername" type="button">Save username</button></div>
+          <div class="row account-fields"><input id="accountEmail" type="email" autocomplete="email" placeholder="Email address" style="min-width:0;flex:1"><input id="accountPassword" type="password" autocomplete="new-password" placeholder="Password" style="min-width:0;flex:1"><button id="accountButton" type="button">Link email</button><button id="accountSignIn" type="button">Sign in</button></div>
+          <div class="row username-fields" style="margin-top:8px"><input id="chatUsername" maxlength="18" placeholder="Username (3–18 letters, numbers or _)"><button id="saveChatUsername" type="button">Save username</button></div>
           <div class="small muted" id="accountRequirementStatus">Link or sign in to a permanent account, then save your username.</div>
         </section>
         <div class="row" style="margin-top:14px"><button class="primary" id="findMatch">Find opponent</button><button id="createRoom">Create private room</button></div>
@@ -2088,7 +2101,7 @@ async function playPendingOnlinePremove(){
  const legal=onlineChess.moves({square:queued.from,verbose:true}).find(m=>m.to===queued.to);
  if(!legal){pendingOnlinePremove=[];onlineSelected=null;renderOnlineBoard();$('onlineStatus').textContent='Premoves cancelled: the position changed and the queued move is no longer legal.';return;}
  pendingOnlinePremove.shift();onlinePremoveSending=true;onlineSelected=queued.from;
- try{await onlineSquareClick(queued.to);}finally{onlinePremoveSending=false;renderOnlineBoard();}
+ try{await onlineSquareClick(queued.to);}finally{onlinePremoveSending=false;renderOnlineBoard();if(pendingOnlinePremove.length&&onlineChess?.turn()===onlineColor)queueMicrotask(()=>playPendingOnlinePremove());}
 }
 function updateOnlineMatch(m){
  const samePosition=!!(onlineMatch&&onlineMatch.id===m.id&&onlineMatch.fen===m.fen);
