@@ -2024,9 +2024,10 @@ async function signInPermanentAccount(){
 function matchMessage(t,bad=false){$('matchStatus').textContent=t;$('matchStatus').style.color=bad?'var(--bad)':'var(--text)';}
 async function initMultiplayer(){
  if(!window.supabase||!window.Chess)throw Error('Online chess libraries did not load. Refresh the page.');
- multiplayer=multiplayer||window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+ multiplayer=multiplayer||window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
  const {data,error}=await multiplayer.auth.getSession();if(error)throw error;
  if(!data.session){const x=await multiplayer.auth.signInAnonymously();if(x.error)throw x.error;}
+ await ensureChatProfile();
 }
 async function matchAction(action,extra={}){const {data,error}=await multiplayer.functions.invoke('chess-match',{body:{action,...extra}});if(error)throw error;if(data?.error)throw Error(data.error);return data;}
 function clockText(ms){const n=Math.max(0,Math.ceil(ms/1000));return Math.floor(n/60)+':'+String(n%60).padStart(2,'0');}
