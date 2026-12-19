@@ -157,6 +157,7 @@ function playFallbackBot(t,reason){
     selected=null;render();
     status('Bot played a legal fallback move. '+reason,true);
     void finishBot();
+    if(pendingPremove)void playPendingPremove();
   }catch(err){
     status('Bot could not move: '+err.message,true);
   }
