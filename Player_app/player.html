@@ -1580,7 +1580,7 @@ async function openNextPuzzle() {
 /* =====================================================================
  *  Settings persistence
  * ===================================================================== */
-function applyPuzzleEvalVisibility() { $('evalbar').style.display = $('hidePuzzleEval').checked ? 'none' : ''; }
+function applyPuzzleEvalVisibility() { const hidden = $('hidePuzzleEval').checked; $('evalbar').style.display = hidden ? 'none' : ''; const area = $('evalbar').parentElement; if (area) area.style.gridTemplateColumns = hidden ? 'minmax(0,1fr)' : ''; }
 
 function loadSettings() {
   try {
