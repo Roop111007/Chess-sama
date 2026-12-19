@@ -378,7 +378,7 @@ async function review(row){
  let out=moves.map((san,ply)=>({san,loss:0,label:'Analysing',ply,score:0,bestmove:'',continuation:[]}));
  reviewRows=out;
  const list=$('reviewMoves');
- const paint=()=>{list.innerHTML='';out.forEach((x,i)=>{const b=el('button',(Math.floor(i/2)+1)+(i%2?'… ':' . ')+x.san+' — '+x.label);b.className='review-move review-'+String(x.label||'analysing').toLowerCase();b.style.display='block';b.style.width='100%';b.style.margin='4px 0';b.textContent+=' · '+(Math.max(0,x.loss||0)/100).toFixed(2)+'p loss';b.onclick=()=>showPly(row,i,x);list.append(b);});};
+ const paint=()=>{list.innerHTML='';out.forEach((x,i)=>{const b=el('button',(Math.floor(i/2)+1)+(i%2?'… ':' . ')+x.san+' — '+x.label);b.className='review-move review-'+String(x.label||'analysing').toLowerCase();b.style.display='block';b.style.width='100%';b.style.margin='4px 0';b.textContent+=' · '+(Math.max(0,x.loss||0)/100).toFixed(2)+'p loss · Best: '+(x.bestmove||'calculating')+(x.continuation?.length>1?' · Line: '+x.continuation.slice(0,6).join(' → '):'');b.style.whiteSpace='normal';b.style.lineHeight='1.45';b.onclick=()=>showPly(row,i,x);list.append(b);});};
  paint();showPly(row,0,out[0]);
  $('reviewSummary').textContent='Game review opened · finding the best move and continuation for every position…';
  try{
