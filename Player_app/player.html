@@ -1325,7 +1325,7 @@ const GLYPH = { k: '♚', q: '♛', r: '♜', b: '♝', n: '♞', p: '♟' };
 const glyphFor = p => GLYPH[p.toLowerCase()] + '︎'; // FE0E = force text (not emoji) presentation
 
 const boardCells = [];
-let suppressBoardClickUntil = 0;
+let suppressBoardClickUntil = 0, puzzleDragStart = null;
 let lastAnimatedMoveKey = '';
 
 function renderBoard() {
@@ -1358,12 +1358,21 @@ function renderBoard() {
       // Handle touch on pointerdown so the board responds immediately,
       // rather than waiting for the browser's synthesized click event.
       sq.onpointerdown = ev => {
-        if (ev.pointerType !== 'touch') return;
-        ev.preventDefault();
-        suppressBoardClickUntil = Date.now() + 500;
-        onSquareClick(flipped ? 63 - i : i);
+        if (ev.pointerType === 'mouse' && ev.button !== 0) return;
+        puzzleDragStart = flipped ? 63 - i : i;
       };
-      sq.onclick = ev => {
+      sq.onpointerup = ev => {
+        if (puzzleDragStart == null) return;
+        const from = puzzleDragStart, to = flipped ? 63 - i : i;
+        puzzleDragStart = null;
+        if (from !== to) {
+          ev.preventDefault();
+          suppressBoardClickUntil = Date.now() + 450;
+          onSquareClick(from);
+          onSquareClick(to);
+        }
+      };
+      sq.onclick = () => {
         if (Date.now() < suppressBoardClickUntil) return;
         onSquareClick(flipped ? 63 - i : i);
       };
