@@ -103,6 +103,7 @@ jobs:
           if app is None:
               raise SystemExit("AndroidManifest.xml has no application element")
           android_ns = "http://schemas.android.com/apk/res/android"
+          ET.register_namespace("android", android_ns)
           app.set(f"{{{android_ns}}}icon", "@mipmap/ic_launcher")
           app.set(f"{{{android_ns}}}roundIcon", "@mipmap/ic_launcher_round")
           tree.write(manifest, encoding="utf-8", xml_declaration=True)
