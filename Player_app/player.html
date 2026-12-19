@@ -1634,8 +1634,8 @@ $('cancelPromotion').onclick = () => {
   renderBoard();
 };
 $('nextbtn').onclick = openNextPuzzle;
-$('boardtheme').onchange = () => { applyBoardTheme(); saveSetting('boardtheme', $('boardtheme').value); };
-$('piecestyle').onchange = () => { pieceStyle = $('piecestyle').value; saveSetting('piecestyle', pieceStyle); renderBoard(); };
+$('boardtheme').onchange = () => { applyBoardTheme(); saveSetting('boardtheme', $('boardtheme').value); renderOnlineBoard(); window.ChessSamaModes?.refreshBoards?.(); };
+$('piecestyle').onchange = () => { pieceStyle = $('piecestyle').value; saveSetting('piecestyle', pieceStyle); renderBoard(); renderOnlineBoard(); window.ChessSamaModes?.refreshBoards?.(); };
 for (const id of ['hints', 'auto', 'sound', 'legalmoves']) $(id).onchange = () => { saveSetting(id, $(id).checked ? '1' : '0'); if (id === 'legalmoves') { renderBoard(); renderOnlineBoard(); window.ChessSamaModes?.refreshBoards?.(); } };
 
 
