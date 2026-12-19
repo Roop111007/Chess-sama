@@ -164,14 +164,22 @@ jobs:
       - name: Install Chess-sama launcher icons
         run: |
           set -euo pipefail
-          ICON="Player_app/icons/icon-512.png"
-          test -s "$ICON"
-          for density in mdpi hdpi xhdpi xxhdpi xxxhdpi; do
-            RES="android-app/app/src/main/res/mipmap-$density"
-            mkdir -p "$RES"
-            cp "$ICON" "$RES/ic_launcher.png"
-            cp "$ICON" "$RES/ic_launcher_round.png"
-          done
+          python -m pip install --quiet cairosvg
+          python - <<'PY'
+          from pathlib import Path
+          import cairosvg
+
+          source = Path("Player_app/icons/chess-sama-icon.svg")
+          if not source.is_file() or source.stat().st_size == 0:
+              raise SystemExit(f"Launcher icon is missing or empty: {source}")
+          sizes = {"mdpi": 48, "hdpi": 72, "xhdpi": 96, "xxhdpi": 144, "xxxhdpi": 192}
+          for density, size in sizes.items():
+              target = Path("android-app/app/src/main/res") / f"mipmap-{density}"
+              target.mkdir(parents=True, exist_ok=True)
+              for name in ("ic_launcher.png", "ic_launcher_round.png"):
+                  cairosvg.svg2png(url=str(source), write_to=str(target / name),
+                                   output_width=size, output_height=size)
+          PY
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
