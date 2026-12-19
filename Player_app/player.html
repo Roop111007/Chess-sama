@@ -1222,7 +1222,20 @@ function stopAnalysis() {
   }
 }
 
+window.ChessSamaReleasePuzzleEngine = function() {
+  const oldWorker = engineWorker;
+  pendingFen = null;
+  engineBest = null;
+  engineSearching = false;
+  engineStopping = false;
+  engineReady = false;
+  engineWorker = null;
+  try { oldWorker?.terminate(); } catch (_) {}
+  showEngineLine('Engine paused to free resources.');
+};
+
 function requestAnalysis() {
+  if (!engineWorker) initStockfish();
   if (!engineWorker || !engineReady || !game || waitingForOpponent || puzzleSolved) return;
   pendingFen = toFen(game);
   engineBest = null;
@@ -1943,8 +1956,8 @@ async function startOnline(action,extra={}){
  try{matchMessage('Checking account…');await initMultiplayer();await requirePermanentPlayer();matchMessage('Connecting…');const r=await matchAction(action,extra);onlineColor=r.player_color;onlineChess=new Chess();updateOnlineMatch(r.match);watchMatch(r.match.id);if(r.match.status==='waiting'){$('roomShare').classList.remove('hidden');$('roomCodeDisplay').textContent=r.match.room_code;matchMessage('Waiting for an opponent. Share the room code if this is a private game.');}else matchMessage('Opponent found. Game started!');}
  catch(e){matchMessage(e.message||'Could not start match.',true);}
 }
-$('puzzlesTab').onclick=()=>{$('puzzlesTab').classList.add('active');$('matchTab').classList.remove('active');$('puzzlesHome').classList.remove('hidden');$('matchHome').classList.add('hidden');};
-$('matchTab').onclick=()=>{$('matchTab').classList.add('active');$('puzzlesTab').classList.remove('active');$('puzzlesHome').classList.add('hidden');$('matchHome').classList.remove('hidden');initMultiplayer().then(()=>matchMessage('Ready. Find an opponent or create a private room.')).catch(e=>matchMessage(e.message,true));};
+$('puzzlesTab').onclick=()=>{window.ChessSamaModes?.releaseEngine();$('puzzlesTab').classList.add('active');$('matchTab').classList.remove('active');$('puzzlesHome').classList.remove('hidden');$('matchHome').classList.add('hidden');};
+$('matchTab').onclick=()=>{window.ChessSamaReleasePuzzleEngine?.();window.ChessSamaModes?.releaseEngine();$('matchTab').classList.add('active');$('puzzlesTab').classList.remove('active');$('puzzlesHome').classList.add('hidden');$('matchHome').classList.remove('hidden');initMultiplayer().then(()=>matchMessage('Ready. Find an opponent or create a private room.')).catch(e=>matchMessage(e.message,true));};
 $('findMatch').onclick=()=>startOnline('queue',{time_control:$('matchTime').value});
 $('createRoom').onclick=()=>startOnline('create',{time_control:$('matchTime').value});
 $('joinRoom').onclick=()=>startOnline('join',{room_code:$('roomCodeInput').value.trim().toUpperCase()});
@@ -1974,7 +1987,6 @@ async function init() {
     updatePlanText();
     await bootstrapPack();
     await drawLevels();
-    initStockfish();                 // start the engine right away, in parallel with the download
     await syncPuzzleBatches();       // levels refresh themselves as batches arrive
   } catch (e) {
     console.error(e);
