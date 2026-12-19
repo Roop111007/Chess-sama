@@ -222,7 +222,8 @@ function glyph(p){return p?({w:{k:'♔',q:'♕',r:'♖',b:'♗',n:'♘',p:'♙'}
 function drawBoard(root,g,sel,bottom,onClick){root.classList.remove('piece-classic','piece-bold','piece-outline','piece-soft');const style=localStorage.getItem('chessforge_piecestyle')||'classic';root.classList.add('piece-'+style);root.innerHTML='';const showLegal=$('legalmoves')?.checked!==false;const rows=g.board();for(let y=0;y<8;y++)for(let x=0;x<8;x++){const r=bottom?y:7-y,c=bottom?x:7-x,sq=String.fromCharCode(97+c)+(8-r),p=rows[r][c],b=el('button',glyph(p),'online-square '+((r+c)%2===0?'light':'dark'));b.type='button';if(sq===sel)b.classList.add('selected');if(showLegal&&sel&&g.moves({square:sel,verbose:true}).some(m=>m.to===sq))b.classList.add('legal');b.onclick=()=>onClick(sq);root.appendChild(b);}}
 function render(){botReviewPly=game.history().length;drawBoard($('botBoard'),game,selected,color==='w',clickSquare);$('botTurn').textContent=game.game_over()?'Game finished':game.turn()===color?'Your turn':(window.__botName||'Bot')+' is thinking…';const h=game.history();$('botMoves').textContent=h.map((m,i)=>(i%2===0?(Math.floor(i/2)+1)+'. ':'')+m).join(' ');$('botUndo').disabled=h.length<2;$('botHint').disabled=busy||game.turn()!==color||game.game_over();$('botMoveList').innerHTML='';h.forEach((m,i)=>{const b=el('button',(Math.floor(i/2)+1)+(i%2?'… ':' . ')+m,'bot-move-item');b.onclick=()=>showBotMove(i+1);$('botMoveList').append(b);});$('botMoveCount').textContent=h.length+' half-moves';}
 async function clickSquare(sq){
- if(!game||game.game_over()||busy||botReviewPly<game.history().length)return;
+ if(!game||game.game_over()||botReviewPly<game.history().length)return;
+ if(busy&&game.turn()===color)return;
  const p=game.get(sq);
  if(game.turn()!==color){
   if(localStorage.getItem('chessforge_premove')!=='1')return;
@@ -274,7 +275,51 @@ function syncBotEvalBar(){const enabled=!!$('learnMode')?.checked;const bar=$('b
 function updateEvalBar(id,score,loss){const bar=$(id);if(!bar)return;const cp=Math.max(-800,Math.min(800,Number(score)||0));const fill=bar.querySelector('.fill');const label=bar.querySelector('.score');if(fill)fill.style.height=Math.max(8,Math.min(92,50+cp/16))+'%';if(label)label.textContent=(cp>0?'+':'')+(cp/100).toFixed(2);const lossNode=$(id+'Loss');if(lossNode)lossNode.textContent=loss==null?'':loss.toFixed(2)+' pawn loss';}
  async function learnFeedback(before,after){const box=$('learnFeedback');box.className='status learn-result is-thinking';box.textContent='Analysing your move with Stockfish…';try{const a=await evaluate(before),b=await evaluate(after);const loss=Math.max(0,color==='w'?a-b:b-a),gain=Math.max(0,color==='w'?b-a:a-b);updateEvalBar('botEvalBar',b,loss/100);let label,cls;if(gain>=120){label='Genius';cls='genius';}else if(gain>=50){label='Brilliant';cls='brilliant';}else if(loss<=5){label='Best';cls='best';}else if(loss<=18){label='Excellent';cls='excellent';}else if(loss<=55){label='Good';cls='good';}else if(loss<=140){label='Inaccuracy';cls='inaccuracy';}else{label='Blunder';cls='blunder';}box.className='status learn-result '+cls;box.textContent=label+' · '+(loss/100).toFixed(2)+' pawn estimated loss'+(gain>=100?' · evaluation improved by '+(gain/100).toFixed(2)+' pawns':'')+'.';}catch(e){box.className='status learn-result';box.textContent='Move played; engine analysis unavailable.';}}
 function botName(elo){const names={200:'Pip',400:'Sprout',600:'Rook',800:'Knight',1000:'Bishop',1200:'Castle',1400:'Queen',1600:'Duke',1800:'Champion',2000:'Master',2200:'Grandmaster',2400:'Titan',2600:'Oracle',2800:'Deep Blue',3000:'Alpha',3200:'Atlas'};return (names[elo]||'Stockfish')+' · '+elo+' Elo';}
-function showPostGame(){const controls=$('botPostGame');if(controls)controls.classList.remove('hidden');$('botTurn').textContent='Game finished';$('botUndo').disabled=true;$('botHint').disabled=true;}
+function showPostGame(){
+ const controls=$('botPostGame');if(controls)controls.classList.remove('hidden');
+ $('botTurn').textContent='Game finished';
+ $('botUndo').disabled=true;$('botUndo').classList.add('hidden');
+ $('botHint').disabled=true;$('botHint').classList.add('hidden');
+ let modal=$('botGameOverModal');
+ if(!modal){
+  modal=el('div',undefined,'bot-gameover-backdrop');modal.id='botGameOverModal';
+  const card=el('section',undefined,'bot-gameover-card');
+  card.append(el('h2','Game finished'));
+  const summary=el('p','Preparing your game statistics…','bot-gameover-summary');summary.id='botGameOverSummary';card.append(summary);
+  const stats=el('div',undefined,'bot-gameover-stats');stats.id='botGameOverStats';
+  for(const [name,label] of [['best','Best'],['brilliant','Brilliant'],['blunder','Blunders']]){
+   const item=el('div',undefined,'bot-gameover-stat');const value=el('strong','—');value.id='botStat'+name;item.append(value,el('span',label));stats.append(item);
+  }
+  card.append(stats);
+  const actions=el('div',undefined,'bot-gameover-actions');
+  const reviewBtn=el('button','See what you missed','primary');reviewBtn.onclick=()=>{modal.classList.add('hidden');void analyseCurrentBotGame();};
+  const newBtn=el('button','New game');newBtn.onclick=()=>{modal.classList.add('hidden');openNewBotGame();};
+  const exitBtn=el('button','Exit');exitBtn.onclick=()=>{modal.classList.add('hidden');releaseEngine();$('botGamePanel').classList.add('hidden');$('botGamePanel').classList.remove('bot-game-fullscreen');$('botSetup').classList.remove('hidden');};
+  actions.append(reviewBtn,newBtn,exitBtn);card.append(actions);modal.append(card);document.body.append(modal);
+ }
+ modal.classList.remove('hidden');
+ void prepareBotGameOverStats();
+}
+async function prepareBotGameOverStats(){
+ const summary=$('botGameOverSummary');if(!summary||!game)return;
+ try{
+  const replay=new Chess(),fens=[replay.fen()],sides=[];
+  for(const san of game.history()){sides.push(replay.turn());replay.move(san);fens.push(replay.fen());}
+  const scores=[];for(const fen of fens)scores.push(await evaluate(fen));
+  let best=0,brilliant=0,blunder=0;
+  for(let i=0;i<sides.length;i++){
+   const delta=sides[i]==='w'?scores[i+1]-scores[i]:scores[i]-scores[i+1];
+   const loss=Math.max(0,-delta);
+   if(loss<=5)best++;
+   if(loss>=150)blunder++;
+   if(delta>=100)brilliant++;
+  }
+  $('botStatbest').textContent=String(best);
+  $('botStatbrilliant').textContent=String(brilliant);
+  $('botStatblunder').textContent=String(blunder);
+  summary.textContent='Your game at a glance · '+sides.length+' half-moves analysed';
+ }catch(e){summary.textContent='Game finished · detailed move stats are available in game review.';}
+}
 async function applyRating(gameId,type){const c=await supa();const {data,error}=await c.rpc('apply_chess_rating',{p_game_id:gameId,p_game_type:type});if(error)throw error;lastRatingUpdate=data;lastRatedGameId=gameId;showRatingChange(data);return data;}
 function showRatingChange(data){const box=$('botRatingResult');if(!box||!data)return;const delta=Number(data.delta)||0;box.textContent='Rating: '+Number(data.rating_before||0)+' → '+Number(data.rating_after||data.rating||0)+' ('+(delta>0?'+':'')+delta+')';box.className='status '+(delta>0?'rating-up':delta<0?'rating-down':'');}
 async function loadRating(){const box=$('ratingSummary'),events=$('ratingEvents');if(!box||!events)return;box.textContent='Loading rating…';events.textContent='';try{const c=await supa(),u=await c.auth.getUser();if(u.error||!u.data.user)throw Error('Authentication unavailable');const [r,e]=await Promise.all([c.from('chess_player_ratings').select('rating,wins,losses,draws,games,updated_at').eq('user_id',u.data.user.id).maybeSingle(),c.from('chess_rating_events').select('game_type,result,rating_before,rating_after,delta,opponent_rating,created_at').eq('user_id',u.data.user.id).order('created_at',{ascending:false}).limit(20)]);if(r.error)throw r.error;if(e.error)throw e.error;const x=r.data||{rating:1000,wins:0,losses:0,draws:0,games:0};box.textContent='Current rating: '+x.rating+' Elo · '+x.wins+' wins · '+x.losses+' losses · '+x.draws+' draws · '+x.games+' rated games';if(!e.data.length){events.textContent='Finish a match to start your rating history.';return;}events.innerHTML='';e.data.forEach(v=>{const line=el('p',(v.result.toUpperCase())+' · '+v.rating_before+' → '+v.rating_after+' ('+(v.delta>0?'+':'')+v.delta+') · '+(v.game_type==='bot'?'Bot':'Online')+' · '+new Date(v.created_at).toLocaleString(),'small muted');events.append(line);});}catch(err){box.textContent='Could not load rating: '+err.message;}}
