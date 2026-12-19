@@ -460,7 +460,7 @@ body.settings-screen-active{overflow:hidden}
       </div>
       <div id="onlineGame" class="panel hidden"><div class="bar"><div><strong>Online game</strong><div class="small muted" id="onlineGameInfo"></div></div><div class="row"><button id="onlineFullscreen" class="ghost" type="button" aria-pressed="true">Exit fullscreen</button><button id="resignMatch" class="ghost">Resign</button></div></div>
         <div class="metricgrid" style="margin-bottom:12px"><div class="metric"><strong id="whiteClock">5:00</strong><small>White</small></div><div class="metric"><strong id="blackClock">5:00</strong><small>Black</small></div></div>
-        <div id="onlineBoard" class="board" style="max-width:560px;margin:auto"></div><div class="status" id="onlineStatus">Waiting for opponent…</div>
+        <div id="onlineBoard" class="board" style="max-width:560px;margin:auto"></div><div class="row" style="align-items:center;justify-content:space-between"><div class="status" id="onlineStatus" aria-live="polite">Waiting for opponent…</div><button id="cancelOnlinePremoves" type="button" class="ghost" disabled>Cancel premoves</button></div>
         <section class="panel" style="margin-top:12px;padding:14px">
           <h2>Match chat</h2>
           <div id="chatMessages" class="status" aria-live="polite" style="height:150px;overflow:auto;white-space:pre-wrap;text-align:left"></div>
@@ -2154,7 +2154,7 @@ function renderOnlineBoard(){
  const root=$('onlineBoard');if(!root||!onlineChess)return;root.classList.remove('piece-classic','piece-bold','piece-outline','piece-soft');root.classList.add('piece-'+pieceStyle);root.innerHTML='';
  const preview=localStorage.getItem('chessforge_premove')==='1'&&pendingOnlinePremove.length?projectedOnlinePremoveBoard():onlineChess;
  const rows=preview.board(),bottomWhite=onlineColor!=='b',marks=new Map();
- pendingOnlinePremove.forEach((m,i)=>{marks.set(m.from,{kind:'source',distance:i+1});marks.set(m.to,{kind:'target',distance:i+1});});
+ pendingOnlinePremove.forEach((m,i)=>{marks.set(m.from,{kind:'source',distance:i+1});marks.set(m.to,{kind:'target',distance:i+1});});$('cancelOnlinePremoves').disabled=!pendingOnlinePremove.length;
  for(let ri=0;ri<8;ri++)for(let ci=0;ci<8;ci++){const r=bottomWhite?ri:7-ri,c=bottomWhite?ci:7-ci,sq=String.fromCharCode(97+c)+(8-r),p=rows[r][c],el=document.createElement('button');el.type='button';el.dataset.square=sq;el.className='online-square '+((r+c)%2===0?'light':'dark');if(sq===onlineSelected)el.classList.add('selected');const mark=marks.get(sq);if(mark){el.classList.add('online-premove-'+mark.kind);el.style.setProperty('--online-premove-alpha',(0.30+Math.min(1,mark.distance/8)*0.52).toFixed(2));}if($('legalmoves')?.checked&&onlineSelected&&preview.moves({square:onlineSelected,verbose:true}).some(m=>m.to===sq))el.classList.add('legal');el.textContent=p?({w:{k:'♔',q:'♕',r:'♖',b:'♗',n:'♘',p:'♙'},b:{k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟'}}[p.color][p.type]):'';el.onpointerdown=e=>{if(e.pointerType!=='mouse'||e.button===0)window.__chessDragStart=sq;};el.onpointerup=()=>{if(window.__chessDragStart&&window.__chessDragStart!==sq){const from=window.__chessDragStart;window.__chessDragStart=null;window.__chessDragSuppress=Date.now()+450;onlineSquareClick(from);onlineSquareClick(sq);}};el.onclick=()=>{if(Date.now()<(window.__chessDragSuppress||0))return;onlineSquareClick(sq);};root.appendChild(el);}
 }
 function animateOnlineMove(from,to,pieceGlyph){
@@ -2170,6 +2170,19 @@ function animateOnlineMove(from,to,pieceGlyph){
  anim.oncancel=()=>{ghost.remove();target.style.color='';};
 }
 let pendingOnlinePremove=[], onlinePremoveSending=false;
+function cancelOnlinePremoves(message='Premove queue cleared.'){
+ if(!pendingOnlinePremove.length)return;
+ pendingOnlinePremove=[];
+ onlineSelected=null;
+ renderOnlineBoard();
+ $('onlineStatus').textContent=message;
+}
+$('cancelOnlinePremoves').onclick=()=>cancelOnlinePremoves();
+document.addEventListener('keydown',e=>{
+ if(e.key!=='Escape')return;
+ if(pendingOnlinePremove.length){cancelOnlinePremoves('Premove queue cancelled.');e.preventDefault();}
+ else if(pendingPuzzlePremove){pendingPuzzlePremove=null;selected=-1;renderBoard();setStatus('Puzzle premove cancelled.');e.preventDefault();}
+});
 async function onlineSquareClick(sq){
  if(!onlineChess||!onlineMatch||onlineMatch.status!=='active')return;
  const p=onlineChess.get(sq);
@@ -2217,7 +2230,7 @@ async function playPendingOnlinePremove(){
  if(onlinePremoveSending||!pendingOnlinePremove.length||!onlineChess||!onlineMatch||onlineMatch.status!=='active'||onlineChess.turn()!==onlineColor)return;
  const queued=pendingOnlinePremove[0];
  const legal=onlineChess.moves({square:queued.from,verbose:true}).find(m=>m.to===queued.to);
- if(!legal){pendingOnlinePremove=[];onlineSelected=null;renderOnlineBoard();$('onlineStatus').textContent='Premoves cancelled: the position changed and the queued move is no longer legal.';return;}
+ if(!legal){cancelOnlinePremoves('Premoves cancelled: the position changed and the queued move is no longer legal.');return;}
  pendingOnlinePremove.shift();onlinePremoveSending=true;onlineSelected=queued.from;
  try{await onlineSquareClick(queued.to);}finally{onlinePremoveSending=false;renderOnlineBoard();if(pendingOnlinePremove.length&&onlineChess?.turn()===onlineColor)queueMicrotask(()=>playPendingOnlinePremove());}
 }
