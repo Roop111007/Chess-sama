@@ -253,6 +253,20 @@ main:has(.play-screen:not(.hidden)){max-width:none;margin:0;padding:0}
 #botGamePanel.bot-game-fullscreen .learn-result.genius{background:#123b62;color:#d6efff;border-color:#38bdf8}
 #botGamePanel.bot-game-fullscreen .learn-result.brilliant{background:#581c24;color:#ffe0e5;border-color:#ef4444}
 @media(orientation:landscape){#botGamePanel.bot-game-fullscreen{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(145px,22vw);grid-template-rows:auto auto auto 1fr auto auto;gap:4px}#botGamePanel.bot-game-fullscreen #botGameTitle,#botGamePanel.bot-game-fullscreen #botTurn{grid-column:1/-1}#botGamePanel.bot-game-fullscreen #botClock{grid-column:2;grid-row:3}#botGamePanel.bot-game-fullscreen #botBoard{grid-column:1;grid-row:3/7;width:min(calc(100dvh - 105px),calc(100vw - 175px))!important;max-height:calc(100dvh - 105px);margin:auto!important}#botGamePanel.bot-game-fullscreen .bot-arrows,#botGamePanel.bot-game-fullscreen .bot-actions,#botGamePanel.bot-game-fullscreen #learnFeedback{grid-column:2;max-width:none}}
+
+/* Refined bot setup */
+#chessModes .bot-nav{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:8px;margin-bottom:16px}
+#chessModes .bot-nav button{min-height:54px;font-weight:800;font-size:16px;border-radius:13px}
+#chessModes .bot-nav .bot-learn-toggle.active{background:var(--accent);color:#092019;border-color:transparent}
+#chessModes .bot-setup-card{padding:24px 20px 22px;border-radius:22px;background:linear-gradient(150deg,#1a2a40,#111b2b);border:1px solid #ffffff24;box-shadow:0 16px 42px #0004}
+#chessModes .bot-setup-heading{font-size:clamp(24px,5vw,30px);font-weight:850;letter-spacing:-.4px;margin:0 0 8px}
+#chessModes .bot-setup-copy{font-size:15px;line-height:1.55;margin:0 0 22px;color:#aab9cc}
+#chessModes .bot-field{display:flex;flex-direction:column;gap:8px;margin:0 0 16px;color:#eaf1fa;font-weight:700;font-size:15px}
+#chessModes .bot-field select{width:100%;min-height:54px;padding:12px 14px;border-radius:13px;background:#24364f;border:1px solid #ffffff2b;font-size:16px}
+#chessModes .bot-custom-time{width:100%;min-height:48px;padding:11px 14px;border-radius:12px;background:#0e1726;color:var(--text);border:1px solid #ffffff2b;font:inherit}
+#chessModes .bot-start-button{width:100%;min-height:56px;margin-top:8px;border-radius:14px;font-size:18px}
+@media(min-width:600px){#chessModes .bot-setup-card{max-width:680px;margin-left:auto;margin-right:auto;padding:28px}#chessModes .bot-field{max-width:100%}}
+
 </style>
 </head>
 <body>
