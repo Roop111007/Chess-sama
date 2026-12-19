@@ -385,7 +385,7 @@ async function review(row){
 }
 let reviewIndex=0,reviewRows=[];
 function showPly(row,i,x){
- reviewIndex=Math.max(0,Math.min(i,reviewRows.length-1));const g=new Chess(),beforeFen=g.fen();for(let j=0;j<=reviewIndex;j++)g.move(row.moves[j]);const board=$('reviewBoard');drawBoard(board,g,null,true,()=>{});
+ reviewIndex=Math.max(0,Math.min(i,reviewRows.length-1));const g=new Chess();for(let j=0;j<reviewIndex;j++)g.move(row.moves[j]);const beforeFen=g.fen();g.move(row.moves[reviewIndex]);const board=$('reviewBoard');drawBoard(board,g,null,true,()=>{});
  const played=new Chess(beforeFen);const playedMove=played.move(row.moves[reviewIndex]);if(playedMove){board.querySelector('[data-square="'+playedMove.from+'"]')?.classList.add('review-'+String(x.label||'analysing').toLowerCase());board.querySelector('[data-square="'+playedMove.to+'"]')?.classList.add('review-'+String(x.label||'analysing').toLowerCase());}
  updateEvalBar('reviewEvalBar',x.score||0,x.loss/100);
  const reason=x.label==='Blunder'?'This move lost '+(x.loss/100).toFixed(2)+' pawns of evaluation.':x.label==='Mistake'?'This move lost about '+(x.loss/100).toFixed(2)+' pawns.':x.label==='Inaccuracy'?'This move slightly worsened the position by about '+(x.loss/100).toFixed(2)+' pawns.':x.label+' move: estimated evaluation loss '+(x.loss/100).toFixed(2)+' pawns.';
