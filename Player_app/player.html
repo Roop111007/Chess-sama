@@ -267,7 +267,15 @@ main:has(.play-screen:not(.hidden)){max-width:none;margin:0;padding:0}
 #chessModes .bot-start-button{width:100%;min-height:56px;margin-top:8px;border-radius:14px;font-size:18px}
 @media(min-width:600px){#chessModes .bot-setup-card{max-width:680px;margin-left:auto;margin-right:auto;padding:28px}#chessModes .bot-field{max-width:100%}}
 
-\n/* Bot controls: blue primary actions and a clear move-list return path. */\n#botGamePanel .bot-actions button{background:#2563eb!important;color:#fff!important;border-color:#3b82f6!important;font-weight:800}\n#botGamePanel .bot-drawer-head{gap:8px;flex-wrap:wrap}\n#botGamePanel .bot-return-button{background:#2563eb;color:#fff;border-color:#3b82f6;font-weight:750}\n</style>
+\n/* Bot controls: blue primary actions and a clear move-list return path. */\n#botGamePanel .bot-actions button{background:#2563eb!important;color:#fff!important;border-color:#3b82f6!important;font-weight:800}\n#botGamePanel .bot-drawer-head{gap:8px;flex-wrap:wrap}\n#botGamePanel .bot-return-button{background:#2563eb;color:#fff;border-color:#3b82f6;font-weight:750}\n
+/* Make chess clocks easy to read on phones and desktop. */
+#whiteClock,#blackClock{font-size:clamp(30px,8vw,48px)!important;line-height:1.15;font-weight:900;font-variant-numeric:tabular-nums}
+#onlineGame .metric{padding:14px 10px;min-height:88px}
+#onlineGame .metric small{font-size:13px;font-weight:800}
+#botGamePanel #botClock{font-size:clamp(22px,6vw,34px)!important;line-height:1.2;font-weight:900;padding:10px 12px!important;font-variant-numeric:tabular-nums}
+#botGamePanel.bot-game-fullscreen #botClock{font-size:clamp(26px,7vw,40px)!important;padding:10px 12px!important}
+
+</style>
 </head>
 <body>
 <header class="app-header">
