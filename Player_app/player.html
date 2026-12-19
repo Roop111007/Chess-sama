@@ -295,6 +295,21 @@ body.settings-screen-active{overflow:hidden}
 #botGamePanel #botClock{font-size:clamp(22px,6vw,34px)!important;line-height:1.2;font-weight:900;padding:10px 12px!important;font-variant-numeric:tabular-nums}
 #botGamePanel.bot-game-fullscreen #botClock{font-size:clamp(26px,7vw,40px)!important;padding:10px 12px!important}
 
+/* Mobile bot-game fit: keep every board file on-screen and remove unused
+   evaluation-column width on narrow devices. */
+@media(max-width:600px){
+  #botGamePanel.bot-game-fullscreen{gap:4px!important;padding-left:max(8px,env(safe-area-inset-left))!important;padding-right:max(8px,env(safe-area-inset-right))!important;overflow-y:auto!important;overflow-x:hidden!important}
+  #botGamePanel.bot-game-fullscreen .bot-board-area{width:100%!important;max-width:100%!important;grid-template-columns:minmax(0,1fr)!important;gap:0!important;margin:0 auto!important}
+  #botGamePanel.bot-game-fullscreen #botEvalBar{display:none!important}
+  #botGamePanel.bot-game-fullscreen #botBoard{width:min(calc(100vw - 24px),calc(100dvh - 330px),760px)!important;max-width:100%!important;margin:0 auto!important}
+  #botGamePanel.bot-game-fullscreen .bot-arrows,#botGamePanel.bot-game-fullscreen .bot-actions,#botGamePanel.bot-game-fullscreen #learnFeedback,#botGamePanel.bot-game-fullscreen #botStatus{width:100%;max-width:100%;margin:0 auto!important}
+  #botGamePanel.bot-game-fullscreen #learnFeedback{font-size:12px;line-height:1.25;overflow-wrap:anywhere}
+  #botGamePanel.bot-game-fullscreen #botClock{padding:3px 8px!important;font-size:clamp(20px,5vw,28px)!important}
+}
+#botGamePanel.bot-game-fullscreen > iframe,
+#botGamePanel.bot-game-fullscreen > ins:empty{display:none!important}
+
+
 </style>
 </head>
 <body>
@@ -1672,6 +1687,7 @@ function closeSettingsScreen(){
   $('settingsPanel').classList.remove('settings-screen-open');
   document.body.classList.remove('settings-screen-active');
 }
+window.openChessSettings = openSettingsScreen;
 $('settingsToggle').onclick = openSettingsScreen;
 $('closeSettings').onclick = closeSettingsScreen;
 $('premove').addEventListener('change',e=>saveSetting('premove',e.target.checked?'1':'0'));
