@@ -47,10 +47,11 @@ function initEngine(){
           ready=true;resetting=false;status('Stockfish ready.');run();
           return;
         }
-        if(line.startsWith('info ')&&task?.type==='eval'){
-          const cp=line.match(/\bscore cp (-?\d+)/),mate=line.match(/\bscore mate (-?\d+)/);
+        if(line.startsWith('info ')&&(task?.type==='eval'||task?.type==='review')){
+          const cp=line.match(/\bscore cp (-?\d+)/),mate=line.match(/\bscore mate (-?\d+)/),pv=line.match(/\bpv\s+(.+)$/);
           if(cp)task.score=(task.fen.split(' ')[1]==='b'?-1:1)*(+cp[1]);
-          if(mate)task.score=(task.fen.split(' ')[1]==='b'?-1:1)*(Math.sign(+mate[1])* (9999+Math.abs(+mate[1])));
+          if(mate)task.score=(task.fen.split(' ')[1]==='b'?-1:1)*(Math.sign(+mate[1])*(9999+Math.abs(+mate[1])));
+          if(pv&&task.type==='review')task.pv=pv[1].trim().split(/\s+/);
           return;
         }
         if(!line.startsWith('bestmove'))return;
@@ -90,6 +91,8 @@ function initEngine(){
           render();
         }else if(completedTask?.type==='eval'){
           completedTask.resolve(completedTask.score||0);
+        }else if(completedTask?.type==='review'){
+          const uci=line.trim().split(/\s+/)[1];completedTask.resolve({score:completedTask.score||0,bestmove:uci&&uci!=='(none)'?uci:null,pv:completedTask.pv||[]});
         }
         run();
       }catch(err){
@@ -168,6 +171,17 @@ function evaluate(fen){
     enqueueTask({type:'eval',fen,score:0,resolve,reject});
   });
 }
+function analysePosition(fen){
+ return new Promise((resolve,reject)=>{
+  if(engineFailed){reject(new Error('Stockfish is unavailable.'));return;}
+  enqueueTask({type:'review',fen,score:0,pv:[],resolve,reject});
+ });
+}
+function pvToSan(fen,uciMoves){
+ const g=new Chess(fen),san=[];
+ for(const uci of (uciMoves||[])){if(!/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(uci))break;const move={from:uci.slice(0,2),to:uci.slice(2,4)};if(uci[4])move.promotion=uci[4];const played=g.move(move);if(!played)break;san.push(played.san);}
+ return san;
+}
 function run(){
   if(!ready||busy)return;
   if(!task)task=taskQueue.shift()||null;
@@ -198,7 +212,7 @@ function run(){
     }else{
       worker.postMessage('setoption name UCI_LimitStrength value false');
       worker.postMessage('position fen '+runningTask.fen);
-      worker.postMessage('go depth '+(runningTask.type==='hint'?13:10));
+      worker.postMessage('go depth '+(runningTask.type==='hint'?13:runningTask.type==='review'?11:10));
     }
   }catch(err){
     if(runningTask.type==='bot')failEngine('Stockfish request failed: '+(err.message||err)+'. Using legal moves.',worker);
@@ -339,29 +353,28 @@ async function review(row){
  const g=new Chess(),fens=[g.fen()],sides=[],moves=[];
  for(const san of row.moves||[]){sides.push(g.turn());try{g.move(san);moves.push(san);fens.push(g.fen());}catch(_){break;}}
  if(!moves.length){$('reviewSummary').textContent='This game has no moves to review.';return;}
- let out=Array.isArray(row.analysis?.moves)?row.analysis.moves.map(x=>({...x})):moves.map((san,ply)=>({san,loss:0,label:'Analysing',ply,score:0}));
+ let out=moves.map((san,ply)=>({san,loss:0,label:'Analysing',ply,score:0,bestmove:'',continuation:[]}));
  reviewRows=out;
- const list=$('reviewMoves');list.innerHTML='';
- const paint=()=>{list.innerHTML='';out.forEach((x,i)=>{const b=el('button',(Math.floor(i/2)+1)+(i%2?'… ':' . ')+x.san+' — '+x.label);b.style.display='block';b.style.width='100%';b.style.margin='4px 0';b.textContent+=' · '+(Math.max(0,x.loss||0)/100).toFixed(2)+'p loss';b.onclick=()=>showPly(row,i,x);list.append(b);});};
+ const list=$('reviewMoves');
+ const paint=()=>{list.innerHTML='';out.forEach((x,i)=>{const b=el('button',(Math.floor(i/2)+1)+(i%2?'… ':' . ')+x.san+' — '+x.label);b.className='review-move review-'+String(x.label||'analysing').toLowerCase();b.style.display='block';b.style.width='100%';b.style.margin='4px 0';b.textContent+=' · '+(Math.max(0,x.loss||0)/100).toFixed(2)+'p loss';b.onclick=()=>showPly(row,i,x);list.append(b);});};
  paint();showPly(row,0,out[0]);
- $('reviewSummary').textContent='Game review opened · analysing '+moves.length+' moves with Stockfish…';
+ $('reviewSummary').textContent='Game review opened · finding the best move and continuation for every position…';
  try{
   initEngine();
-  const scores=[];
+  const positions=[];
   for(let i=0;i<fens.length;i++){
-   scores.push(await evaluate(fens[i]));
+   positions.push(await analysePosition(fens[i]));
    $('reviewSummary').textContent='Game review · analysing position '+(i+1)+' of '+fens.length+'…';
   }
-  if(!Array.isArray(row.analysis?.moves)){
-   out=[];
-   for(let i=0;i<moves.length;i++){
-    const a=scores[i],b=scores[i+1],delta=sides[i]==='w'?b-a:a-b,loss=Math.max(0,-delta);
-    const label=loss<15?'Best':loss<40?'Excellent':loss<80?'Good':loss<150?'Inaccuracy':loss<300?'Mistake':'Blunder';
-    out.push({san:moves[i],loss,label,ply:i});
-   }
+  out=[];
+  for(let i=0;i<moves.length;i++){
+   const before=positions[i],after=positions[i+1],delta=sides[i]==='w'?after.score-before.score:before.score-after.score,loss=Math.max(0,-delta);
+   const label=loss<15?'Best':loss<40?'Excellent':loss<80?'Good':loss<150?'Inaccuracy':loss<300?'Mistake':'Blunder';
+   const bestSan=pvToSan(fens[i],before.pv.length?before.pv:[before.bestmove]).slice(0,1)[0]||'Unavailable';
+   const continuation=pvToSan(fens[i],before.pv.length?before.pv:[before.bestmove]).slice(0,7);
+   out.push({san:moves[i],loss,label,ply:i,score:after.score,bestmove:bestSan,continuation});
   }
-  out.forEach((x,i)=>{x.score=scores[i+1]??0;});
-  try{const db=await supa();if(row.id)await db.from('chess_game_history').update({analysis:{moves:out,engine:'Stockfish',depth:10}}).eq('id',row.id);}catch(e){console.warn('Could not cache analysis',e);}
+  try{const db=await supa();if(row.id)await db.from('chess_game_history').update({analysis:{moves:out,engine:'Stockfish',depth:11}}).eq('id',row.id);}catch(e){console.warn('Could not cache analysis',e);}
   reviewRows=out;paint();
   const counts={};out.forEach(x=>counts[x.label]=(counts[x.label]||0)+1);
   $('reviewSummary').textContent=out.length+' moves analysed · '+(counts.Blunder||0)+' blunders · '+(counts.Mistake||0)+' mistakes · '+(counts.Inaccuracy||0)+' inaccuracies';
@@ -371,7 +384,15 @@ async function review(row){
  }catch(e){$('reviewSummary').textContent='Game review opened, but engine analysis failed: '+e.message;console.error(e);}
 }
 let reviewIndex=0,reviewRows=[];
-function showPly(row,i,x){reviewIndex=Math.max(0,Math.min(i,reviewRows.length-1));const g=new Chess();for(let j=0;j<=reviewIndex;j++)g.move(row.moves[j]);drawBoard($('reviewBoard'),g,null,true,()=>{});updateEvalBar('reviewEvalBar',x.score||0,x.loss/100);const reason=x.label==='Blunder'?'This move gave away '+(x.loss/100).toFixed(2)+' pawns of evaluation. Look for an opponent reply that wins material, creates a direct threat, or improves king safety.':x.label==='Mistake'?'This move lost about '+(x.loss/100).toFixed(2)+' pawns. A stronger continuation keeps more of the position’s advantage.':x.label==='Inaccuracy'?'This move slightly worsened the position by about '+(x.loss/100).toFixed(2)+' pawns.':x.label==='Brilliant'?'The engine evaluation improved by about '+(Math.abs(x.loss)/100).toFixed(2)+' pawns; this is a strong tactical or positional resource.':x.label+' move: estimated evaluation loss '+(x.loss/100).toFixed(2)+' pawns.';$('reviewMoveLabel').textContent='Move '+(reviewIndex+1)+' / '+reviewRows.length+' · '+(Math.floor(reviewIndex/2)+1)+(reviewIndex%2?'…':' .')+' '+x.san+' · '+x.label+' · loss '+(x.loss/100).toFixed(2)+' pawns. '+reason;$('reviewPrev').disabled=reviewIndex===0;$('reviewNext').disabled=reviewIndex>=reviewRows.length-1;}
+function showPly(row,i,x){
+ reviewIndex=Math.max(0,Math.min(i,reviewRows.length-1));const g=new Chess(),beforeFen=g.fen();for(let j=0;j<=reviewIndex;j++)g.move(row.moves[j]);const board=$('reviewBoard');drawBoard(board,g,null,true,()=>{});
+ const played=new Chess(beforeFen);const playedMove=played.move(row.moves[reviewIndex]);if(playedMove){board.querySelector('[data-square="'+playedMove.from+'"]')?.classList.add('review-'+String(x.label||'analysing').toLowerCase());board.querySelector('[data-square="'+playedMove.to+'"]')?.classList.add('review-'+String(x.label||'analysing').toLowerCase());}
+ updateEvalBar('reviewEvalBar',x.score||0,x.loss/100);
+ const reason=x.label==='Blunder'?'This move lost '+(x.loss/100).toFixed(2)+' pawns of evaluation.':x.label==='Mistake'?'This move lost about '+(x.loss/100).toFixed(2)+' pawns.':x.label==='Inaccuracy'?'This move slightly worsened the position by about '+(x.loss/100).toFixed(2)+' pawns.':x.label+' move: estimated evaluation loss '+(x.loss/100).toFixed(2)+' pawns.';
+ const continuation=(x.continuation||[]).join(' → ')||'Unavailable';
+ $('reviewMoveLabel').textContent='Move '+(reviewIndex+1)+' / '+reviewRows.length+' · '+(Math.floor(reviewIndex/2)+1)+(reviewIndex%2?'…':' .')+' '+x.san+' · '+x.label+' · '+reason+' Best move: '+(x.bestmove||'Unavailable')+'. Best continuation: '+continuation+'.';
+ $('reviewPrev').disabled=reviewIndex===0;$('reviewNext').disabled=reviewIndex>=reviewRows.length-1;
+}
 
 function addUi(){const section=$('botHome');if(!section||$('chessModes'))return;const root=el('div');root.id='chessModes';const nav=el('div',undefined,'panel row bot-nav');const learnBtn=el('button','Learn mode','bot-learn-toggle');const hist=el('button','History');const ratingBtn=el('button','Rating');nav.append(learnBtn,hist,ratingBtn);root.append(nav);const setup=el('section',undefined,'panel hidden bot-setup-card');setup.id='botSetup';setup.append(el('div','Choose your opponent','bot-setup-heading'),el('p','Select a Stockfish strength, your colour and a time control.','bot-setup-copy'));const level=el('label','Opponent','bot-field');const sel=document.createElement('select');sel.id='botElo';const botNames={200:'Pip',400:'Sprout',600:'Rook',800:'Knight',1000:'Bishop',1200:'Castle',1400:'Queen',1600:'Duke',1800:'Champion',2000:'Master',2200:'Grandmaster',2400:'Titan',2600:'Oracle',2800:'Deep Blue',3000:'Alpha',3200:'Atlas'};for(let v=200;v<=3200;v+=200){const o=el('option',botNames[v]+' — '+v+' Elo');o.value=v;if(v===800)o.selected=true;sel.append(o);}level.append(sel);const side=el('label','Play as','bot-field');const sides=document.createElement('select');sides.id='botSide';[['w','White'],['b','Black']].forEach(([v,t])=>{const o=el('option',t);o.value=v;sides.append(o);});side.append(sides);const clockLabel=el('label','Time control','bot-field');const clock=document.createElement('select');clock.id='botTime';[['0','Untimed'],['15','15 sec'],['30','30 sec'],['60','1 min'],['120','2 min'],['180','3 min'],['300','5 min'],['600','10 min'],['900','15 min'],['1800','30 min'],['3600','60 min'],['custom','Custom (15 sec – 1 hour)']].forEach(([v,t])=>{const o=el('option',t);o.value=v;clock.append(o);});clockLabel.append(clock);const custom=document.createElement('input');custom.type='number';custom.id='botCustomTime';custom.min='15';custom.max='3600';custom.step='1';custom.value='60';custom.placeholder='Enter seconds (15–3600)';custom.className='bot-custom-time hidden';custom.setAttribute('aria-label','Custom time in seconds');clockLabel.append(custom);clock.onchange=()=>custom.classList.toggle('hidden',clock.value!=='custom');const learn=document.createElement('input');learn.type='checkbox';learn.id='learnMode';learn.checked=false;learn.hidden=true;root.append(learn);learn.onchange=()=>{learnBtn.classList.toggle('active',learn.checked);syncBotEvalBar();};learnBtn.onclick=()=>{learn.checked=!learn.checked;learnBtn.classList.toggle('active',learn.checked);syncBotEvalBar();};const startBtn=el('button','Start game','primary bot-start-button');startBtn.onclick=start;setup.append(level,side,clockLabel,startBtn);root.append(setup);const panel=el('section',undefined,'panel hidden');panel.id='botGamePanel';const title=el('h2','Opponent vs You');title.id='botGameTitle';panel.append(title);const settingsBtn=el('button','⚙','bot-settings-button');settingsBtn.id='botSettingsButton';settingsBtn.type='button';settingsBtn.title='Settings';settingsBtn.setAttribute('aria-label','Settings');settingsBtn.onclick=()=>window.openChessSettings?.();panel.append(settingsBtn);const botEval=el('div',undefined,'evalbar');botEval.id='botEvalBar';botEval.style.cssText='width:22px;margin:0;';botEval.innerHTML='<div class="fill"></div><div class="score">0.00</div>';const turn=el('div','Your turn','status');turn.id='botTurn';panel.append(turn);const boardArea=el('div',undefined,'bot-board-area');boardArea.style.cssText='display:grid;grid-template-columns:22px minmax(0,1fr);gap:6px;width:min(100%,560px);margin:auto;align-items:stretch;';boardArea.append(botEval);const board=el('div',undefined,'board');board.id='botBoard';board.style.maxWidth='560px';board.style.margin='auto';boardArea.append(board);panel.append(boardArea);const moves=el('p','','small muted');moves.id='botMoves';moves.classList.add('hidden');panel.append(moves);const arrows=el('div',undefined,'bot-arrows');const left=el('button','←','bot-arrow');left.id='botShowMoves';left.title='Previous move';left.onclick=()=>showBotMove(botReviewPly-1);const right=el('button','→','bot-arrow');right.id='botReturnLive';right.title='Next move';right.onclick=()=>showBotMove(botReviewPly+1);const listBtn=el('button','Move list');listBtn.onclick=()=>$('botMoveDrawer').classList.toggle('hidden');arrows.append(left,listBtn,right);panel.append(arrows);const drawer=el('section',undefined,'bot-move-drawer hidden');drawer.id='botMoveDrawer';const drawerHead=el('div',undefined,'bot-drawer-head');const drawerTitle=el('strong','Move history');const closeMoves=el('button','Return to game','bot-return-button');closeMoves.type='button';closeMoves.onclick=returnLiveBoard;drawerHead.append(drawerTitle,closeMoves);const moveCount=el('span','0 half-moves','small muted');moveCount.id='botMoveCount';drawerHead.append(moveCount);const moveList=el('div');moveList.id='botMoveList';drawer.append(drawerHead,moveList);panel.append(drawer);const tools=el('div',undefined,'row bot-actions');const undo=el('button','↶ Undo');undo.id='botUndo';undo.onclick=undoBot;const hintBtn=el('button','Hint');hintBtn.id='botHint';hintBtn.onclick=hintBot;const analyse=el('button','See what you missed','primary');analyse.type='button';analyse.onclick=()=>analyseCurrentBotGame();tools.append(undo,hintBtn,analyse);panel.append(tools);const clockRead=el('p','Untimed','status');clockRead.id='botClock';panel.append(clockRead);const feedback=el('p','','status');feedback.id='learnFeedback';panel.append(feedback);const stat=el('div','Ready','status');stat.id='botStatus';panel.append(stat);const post=el('div',undefined,'row hidden');post.id='botPostGame';const newGame=el('button','New game');newGame.onclick=openNewBotGame;post.append(newGame);panel.append(post);const ratingResult=el('p','','status');ratingResult.id='botRatingResult';panel.append(ratingResult);const quit=el('button','Exit game');quit.onclick=()=>{releaseEngine();panel.classList.add('hidden');panel.classList.remove('bot-game-fullscreen');root.querySelector('.panel.row').classList.remove('bot-nav-hidden');setup.classList.remove('hidden');};panel.append(quit);root.append(panel);const hp=el('section',undefined,'panel hidden');hp.id='historyPanel';hp.append(el('h2','Game history'));const list=el('div');list.id='historyList';hp.append(list);root.append(hp);const ratingPanel=el('section',undefined,'panel hidden');ratingPanel.id='ratingPanel';ratingPanel.append(el('h2','Your rating'));const ratingSummary=el('p','Current rating: 1000 Elo','status');ratingSummary.id='ratingSummary';ratingPanel.append(ratingSummary,el('h3','Recent rating changes'));const ratingEvents=el('div');ratingEvents.id='ratingEvents';ratingPanel.append(ratingEvents);root.append(ratingPanel);const rp=el('section',undefined,'panel hidden');rp.id='reviewPanel';rp.append(el('h2','Game review'));const reviewRating=el('p','','status');reviewRating.id='reviewRating';rp.append(reviewRating);const reviewEval=el('div',undefined,'evalbar');reviewEval.id='reviewEvalBar';reviewEval.style.cssText='width:22px;margin:0;';reviewEval.innerHTML='<div class="fill"></div><div class="score">0.00</div>';const summary=el('p','Analysing…','muted');summary.id='reviewSummary';rp.append(summary);const reviewBoardArea=el('div',undefined,'review-board-area');reviewBoardArea.style.cssText='display:grid;grid-template-columns:22px minmax(0,1fr);gap:6px;width:min(100%,560px);margin:auto;align-items:stretch;';reviewBoardArea.append(reviewEval);const rb=el('div',undefined,'board');rb.id='reviewBoard';rb.style.maxWidth='560px';reviewBoardArea.append(rb);rp.append(reviewBoardArea);const navMoves=el('div',undefined,'row');const prev=el('button','← Previous');prev.id='reviewPrev';const next=el('button','Next →');next.id='reviewNext';navMoves.append(prev,next);rp.append(navMoves);const ml=el('p','','status');ml.id='reviewMoveLabel';rp.append(ml,el('h3','Move-by-move analysis'));const rm=el('div');rm.id='reviewMoves';rp.append(rm);const reviewActions=el('div',undefined,'row');const back=el('button','Back to history');back.onclick=()=>{rp.classList.add('hidden');hp.classList.remove('hidden');};const reviewNew=el('button','New game','primary');reviewNew.onclick=openNewBotGame;reviewActions.append(back,reviewNew);rp.append(reviewActions);root.append(rp);section.append(root);hist.onclick=()=>{['onlineGame','botSetup','botGamePanel','reviewPanel','ratingPanel'].forEach(id=>$(id).classList.add('hidden'));hp.classList.remove('hidden');history();};ratingBtn.onclick=()=>{['onlineGame','botSetup','botGamePanel','reviewPanel','historyPanel'].forEach(id=>$(id).classList.add('hidden'));ratingPanel.classList.remove('hidden');loadRating();};
 $('botTab').onclick=()=>{window.ChessSamaReleasePuzzleEngine?.();['puzzlesTab','matchTab','botTab'].forEach(id=>$(id).classList.toggle('active',id==='botTab'));$('puzzlesHome').classList.add('hidden');$('matchHome').classList.add('hidden');$('botHome').classList.remove('hidden');['onlineGame','botGamePanel','historyPanel','reviewPanel','ratingPanel'].forEach(id=>$(id).classList.add('hidden'));setup.classList.remove('hidden');};
