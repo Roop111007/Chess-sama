@@ -2262,9 +2262,17 @@ async function handleAuthReturn(){
   const hasOAuthResponse=params.has('code')||hashParams.has('access_token')||hashParams.has('error');
   if(!hasOAuthResponse)return;
   const client=getMultiplayerClient();
+  const code=params.get('code');
+  if(code){
+    const {error:exchangeError}=await client.auth.exchangeCodeForSession(code);
+    if(exchangeError)throw exchangeError;
+  }
   const {data,error}=await client.auth.getSession();
   if(error)throw error;
-  if(!data.session)return;
+  if(!data.session){
+    setAccountStatus('Google returned to Chess-sama, but Supabase did not create a session. Check the Supabase Google provider and OAuth callback settings.',true);
+    return;
+  }
   const {data:{user},error:userError}=await client.auth.getUser();
   if(userError)throw userError;
   if(!user)return;
