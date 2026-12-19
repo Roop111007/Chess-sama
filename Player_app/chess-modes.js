@@ -194,7 +194,7 @@ function run(){
       worker.postMessage('setoption name UCI_Elo value '+Math.max(1320,Math.min(3190,elo)));
       worker.postMessage('setoption name Skill Level value '+skill);
       worker.postMessage('position fen '+runningTask.fen);
-      worker.postMessage('go movetime '+(elo<1000?900:elo<2000?1400:1900));
+      worker.postMessage('go movetime '+(elo<1000?500:elo<2000?750:1000));
     }else{
       worker.postMessage('setoption name UCI_LimitStrength value false');
       worker.postMessage('position fen '+runningTask.fen);
