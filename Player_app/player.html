@@ -1716,14 +1716,18 @@ const saveSetting = (k, v) => { try { localStorage.setItem('chessforge_' + k, v)
  * ===================================================================== */
 $('backhome').onclick = () => show('home');
 $('playhome').onclick = () => { cancelPuzzle(); show('home'); };
+let settingsOriginalParent=null,settingsOriginalNext=null;
 function openSettingsScreen(){
   const panel=$('settingsPanel');
   if(!panel)return;
-  /* Keep the panel in its original DOM location; moving it can disrupt
-     page scripts that expect it to remain inside the home section. */
+  if(panel.parentElement!==document.body){
+    settingsOriginalParent=panel.parentElement;
+    settingsOriginalNext=panel.nextSibling;
+    document.body.appendChild(panel);
+  }
   panel.classList.remove('hidden');
   panel.classList.add('settings-screen-open');
-  panel.style.cssText += ';position:fixed!important;inset:0!important;z-index:2147483000!important;display:block!important;overflow-y:auto!important;overflow-x:hidden!important;box-sizing:border-box!important;width:100%!important;height:100dvh!important;margin:0!important;border-radius:0!important;';
+  panel.style.cssText='position:fixed;inset:0;z-index:2147483000;display:block;overflow-y:auto;overflow-x:hidden;box-sizing:border-box;width:100%;height:100dvh;margin:0;border-radius:0;';
   document.body.classList.add('settings-screen-active');
 }
 function closeSettingsScreen(){
@@ -1732,6 +1736,10 @@ function closeSettingsScreen(){
   panel.classList.add('hidden');
   panel.classList.remove('settings-screen-open');
   panel.style.cssText='';
+  if(settingsOriginalParent){
+    if(settingsOriginalNext&&settingsOriginalNext.parentNode===settingsOriginalParent)settingsOriginalParent.insertBefore(panel,settingsOriginalNext);
+    else settingsOriginalParent.appendChild(panel);
+  }
   document.body.classList.remove('settings-screen-active');
 }
 window.openChessSettings = openSettingsScreen;
