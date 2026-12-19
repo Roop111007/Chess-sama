@@ -1696,6 +1696,7 @@ async function ensureChatProfile(){
  return user;
 }
 async function saveChatUsername(){
+ await initMultiplayer();
  const user=await ensureChatProfile(),username=$('chatUsername').value.trim();
  if(!user||user.is_anonymous)throw Error('Link a permanent email account or sign in before choosing a username.');
  if(!/^[A-Za-z0-9_]{3,18}$/.test(username))throw Error('Use 3–18 letters, numbers or underscores.');
@@ -1811,6 +1812,7 @@ async function refreshModerationReports(){
  }
 }
 async function saveAccountOrSignIn(){
+ await initMultiplayer();
  const email=$('accountEmail').value.trim(),password=$('accountPassword').value;
  if(!email)throw Error('Enter an email address.');
  const {data:{user}}=await multiplayer.auth.getUser();
@@ -1831,6 +1833,7 @@ async function saveAccountOrSignIn(){
  await ensureChatProfile();if(onlineMatch)await loadMatchChat();
 }
 async function signInPermanentAccount(){
+ await initMultiplayer();
  const email=$('accountEmail').value.trim(),password=$('accountPassword').value;
  if(!email||!password)throw Error('Enter your email and password.');
  const {error}=await multiplayer.auth.signInWithPassword({email,password});if(error)throw error;
