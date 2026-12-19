@@ -194,10 +194,11 @@ main:has(.play-screen:not(.hidden)){max-width:none;margin:0;padding:0}
    8x8 board instead of reserving a narrow evaluation-bar column. */
 @media(max-width:860px){
   .play-screen .board-area{
-    grid-template-columns:minmax(0,1fr);
+    grid-template-columns:24px minmax(0,1fr);
+    gap:5px;
     max-width:min(100%,560px);
   }
-  .play-screen .evalbar{display:none}
+  .play-screen .evalbar{display:block;width:24px;min-height:0}
   .play-screen .board{width:100%;max-height:none}
 }
 /* Do not shrink the board based on viewport height; let the page scroll
@@ -210,7 +211,7 @@ main:has(.play-screen:not(.hidden)){max-width:none;margin:0;padding:0}
   .play-screen .board-area{max-width:min(100%,560px)}
 }
 
-#botBoard .online-square,#reviewBoard .online-square{display:flex;align-items:center;justify-content:center;min-width:0;min-height:0;width:100%;height:100%;padding:0!important;margin:0;border:0;border-radius:0;line-height:1;font-family:"Segoe UI Symbol","Noto Sans Symbols 2",serif;font-size:clamp(22px,9vw,64px);font-weight:400;cursor:pointer;position:relative;overflow:hidden;box-shadow:none}#botBoard .online-square.light,#reviewBoard .online-square.light{background:#e9edf3;color:#111}#botBoard .online-square.dark,#reviewBoard .online-square.dark{background:#7892a7;color:#111}#botBoard .online-square.selected,#reviewBoard .online-square.selected{outline:3px solid #f3c969;outline-offset:-3px}#botBoard .online-square.legal:after{content:"";width:24%;height:24%;border-radius:50%;background:#173a2c88;position:absolute;pointer-events:none}
+#botBoard .online-square,#reviewBoard .online-square{display:flex;align-items:center;justify-content:center;min-width:0;min-height:0;width:100%;height:100%;padding:0!important;margin:0;border:0;border-radius:0;line-height:1;font-family:"Segoe UI Symbol","Noto Sans Symbols 2",serif;font-size:clamp(22px,9vw,64px);font-weight:400;cursor:pointer;position:relative;overflow:hidden;box-shadow:none}#botBoard .online-square.light,#reviewBoard .online-square.light,#onlineBoard .online-square.light{background:var(--light);color:#111}#botBoard .online-square.dark,#reviewBoard .online-square.dark,#onlineBoard .online-square.dark{background:var(--dark);color:#111}#botBoard .online-square.selected,#reviewBoard .online-square.selected{outline:3px solid #f3c969;outline-offset:-3px}#botBoard .online-square.legal:after{content:"";width:24%;height:24%;border-radius:50%;background:#173a2c88;position:absolute;pointer-events:none}
 
 /* Full-screen Stockfish match: keep the board and essential controls in view. */
 #botGamePanel.bot-game-fullscreen{position:fixed!important;inset:0!important;z-index:10000!important;width:100vw!important;height:100dvh!important;max-width:none!important;margin:0!important;padding:max(8px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))!important;border:0!important;border-radius:0!important;display:flex!important;flex-direction:column!important;align-items:center!important;gap:6px!important;overflow:auto!important;background:#0b1220!important}
@@ -294,6 +295,7 @@ main:has(.play-screen:not(.hidden)){max-width:none;margin:0;padding:0}
         <label class="setting"><input type="checkbox" id="hints" checked> Hints enabled</label>
         <label class="setting"><input type="checkbox" id="auto" checked> Auto-play opponent replies</label>
         <label class="setting"><input type="checkbox" id="sound" checked> Sound effects</label>
+        <label class="setting"><input type="checkbox" id="legalmoves" checked> Show legal moves</label>
         <label class="setting">Board <select id="boardtheme"><option value="classic">Classic</option><option value="forest">Forest</option><option value="midnight">Midnight</option><option value="wood">Wood</option></select></label>
         <label class="setting">Pieces <select id="piecestyle"><option value="classic">Classic</option><option value="bold">Bold</option><option value="outline">Outline</option><option value="soft">Soft</option></select></label>
       </div>
@@ -1320,7 +1322,7 @@ function renderBoard() {
 
 function showTargets(from, force) {
   hintTargets = new Set();
-  if (from >= 0 && game && (force || $('hints').checked)) {
+  if (from >= 0 && game && (force || $('hints').checked || $('legalmoves')?.checked)) {
     generateMoves(game, game.turn === 'w').filter(m => m.from === from).forEach(m => hintTargets.add(m.to));
   }
   renderBoard();
@@ -1565,7 +1567,7 @@ function loadSettings() {
   try {
     const bt = localStorage.getItem('chessforge_boardtheme'); if (bt) $('boardtheme').value = bt;
     const ps = localStorage.getItem('chessforge_piecestyle'); if (ps) { pieceStyle = ps; $('piecestyle').value = ps; }
-    for (const id of ['hints', 'auto', 'sound']) {
+    for (const id of ['hints', 'auto', 'sound', 'legalmoves']) {
       const v = localStorage.getItem('chessforge_' + id);
       if (v !== null) $(id).checked = v === '1';
     }
@@ -1633,7 +1635,7 @@ $('cancelPromotion').onclick = () => {
 $('nextbtn').onclick = openNextPuzzle;
 $('boardtheme').onchange = () => { applyBoardTheme(); saveSetting('boardtheme', $('boardtheme').value); };
 $('piecestyle').onchange = () => { pieceStyle = $('piecestyle').value; saveSetting('piecestyle', pieceStyle); renderBoard(); };
-for (const id of ['hints', 'auto', 'sound']) $(id).onchange = () => saveSetting(id, $(id).checked ? '1' : '0');
+for (const id of ['hints', 'auto', 'sound', 'legalmoves']) $(id).onchange = () => { saveSetting(id, $(id).checked ? '1' : '0'); if (id === 'legalmoves') { renderBoard(); renderOnlineBoard(); } };
 
 
 /* =====================================================================
@@ -1665,8 +1667,8 @@ function paintOnlineClocks(){
 }
 if(!onlineClockTicker)onlineClockTicker=setInterval(paintOnlineClocks,200);
 function renderOnlineBoard(){
- const root=$('onlineBoard');if(!root||!onlineChess)return;root.innerHTML='';const rows=onlineChess.board(),bottomWhite=onlineColor!=='b';
- for(let ri=0;ri<8;ri++)for(let ci=0;ci<8;ci++){const r=bottomWhite?ri:7-ri,c=bottomWhite?ci:7-ci,sq=String.fromCharCode(97+c)+(8-r),p=rows[r][c],el=document.createElement('button');el.type='button';el.dataset.square=sq;el.className='online-square '+((r+c)%2===0?'light':'dark');if(sq===onlineSelected)el.classList.add('selected');if(onlineSelected&&onlineChess.moves({square:onlineSelected,verbose:true}).some(m=>m.to===sq))el.classList.add('legal');el.textContent=p?({w:{k:'♔',q:'♕',r:'♖',b:'♗',n:'♘',p:'♙'},b:{k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟'}}[p.color][p.type]):'';el.onclick=()=>onlineSquareClick(sq);root.appendChild(el);}
+ const root=$('onlineBoard');if(!root||!onlineChess)return;root.classList.remove('piece-classic','piece-bold','piece-outline','piece-soft');root.classList.add('piece-'+pieceStyle);root.innerHTML='';const rows=onlineChess.board(),bottomWhite=onlineColor!=='b';
+ for(let ri=0;ri<8;ri++)for(let ci=0;ci<8;ci++){const r=bottomWhite?ri:7-ri,c=bottomWhite?ci:7-ci,sq=String.fromCharCode(97+c)+(8-r),p=rows[r][c],el=document.createElement('button');el.type='button';el.dataset.square=sq;el.className='online-square '+((r+c)%2===0?'light':'dark');if(sq===onlineSelected)el.classList.add('selected');if($('legalmoves')?.checked&&onlineSelected&&onlineChess.moves({square:onlineSelected,verbose:true}).some(m=>m.to===sq))el.classList.add('legal');el.textContent=p?({w:{k:'♔',q:'♕',r:'♖',b:'♗',n:'♘',p:'♙'},b:{k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟'}}[p.color][p.type]):'';el.onclick=()=>onlineSquareClick(sq);root.appendChild(el);}
 }
 function animateOnlineMove(from,to,pieceGlyph){
  const board=$('onlineBoard'),source=board.querySelector('[data-square="'+from+'"]'),target=board.querySelector('[data-square="'+to+'"]');
