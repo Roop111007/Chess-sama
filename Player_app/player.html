@@ -1440,6 +1440,7 @@ function showTargets(from, force) {
 function cancelPuzzle() { puzzleToken++; stopAnalysis(); waitingForOpponent = false; }
 
 function openPuzzle(p, num) {
+  pendingPuzzlePremove = null;
   const token = ++puzzleToken;
   stopAnalysis();
   currentPuzzle = p;
