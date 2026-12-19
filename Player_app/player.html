@@ -2259,6 +2259,8 @@ async function handleAuthReturn(){
   const hashParams=new URLSearchParams(location.hash.replace(/^#/,''));
   const oauthError=params.get('error_description')||params.get('error')||hashParams.get('error_description')||hashParams.get('error');
   if(oauthError){setAccountStatus('Google sign-in failed: '+oauthError,true);return;}
+  const hasOAuthResponse=params.has('code')||hashParams.has('access_token')||hashParams.has('error');
+  if(!hasOAuthResponse)return;
   const client=getMultiplayerClient();
   const {data,error}=await client.auth.getSession();
   if(error)throw error;
