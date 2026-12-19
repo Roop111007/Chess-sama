@@ -3,7 +3,7 @@
 const $ = id => document.getElementById(id);
 const URL_BASE='https://sbhznkcdtqvdmlltvyqy.supabase.co';
 const KEY='sb_publishable_np3kLhsYXPG1Sr_fzp0zsA_5e5AWe2t';
-let client, worker, ready=false, busy=false, task=null, game=null, color='w', selected=null, saved=new Set(), reviewGame=null;
+let client, worker, ready=false, busy=false, task=null, game=null, color='w', selected=null, saved=new Set(), reviewGame=null, clockTimer=null, clockRemaining={w:0,b:0}, clockStamp=0;
 function el(tag, text, cls){const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;}
 async function supa(){if(!window.supabase)throw Error('Supabase did not load');if(!client)client=window.supabase.createClient(URL_BASE,KEY);let s=await client.auth.getSession();if(s.error)throw s.error;if(!s.data.session){let a=await client.auth.signInAnonymously();if(a.error)throw a.error;}return client;}
 function status(t,bad){const n=$('botStatus');if(n){n.textContent=t;n.style.color=bad?'#ff8585':'';}}
