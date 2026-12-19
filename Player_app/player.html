@@ -382,6 +382,9 @@ body.settings-screen-active{overflow:hidden}
 #onlineBoard .online-premove-target:after{content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(156,221,255,.25),rgba(22,118,201,.24));pointer-events:none}
 #onlineBoard .online-premove-target{outline:2px solid rgba(32,135,255,.75);outline-offset:-2px}
 #requiredPlayerAccount #accountRequirementStatus{font-size:15px;line-height:1.55;overflow-wrap:anywhere}
+
+#requiredPlayerAccount .account-actions{grid-template-columns:1fr!important}
+#requiredPlayerAccount #googleSignIn{font-size:18px!important;min-height:58px!important;font-weight:850}
 </style>
 </head>
 <body>
@@ -444,7 +447,7 @@ body.settings-screen-active{overflow:hidden}
           <div class="account-fields">
             <label for="accountEmail">Email address</label><input id="accountEmail" type="email" autocomplete="email" placeholder="you@example.com">
             <label for="accountPassword">Password</label><input id="accountPassword" type="password" autocomplete="current-password" placeholder="At least 8 characters">
-            <div class="account-actions"><button id="accountButton" type="button">Create / link account</button><button id="accountSignIn" type="button">Sign in</button></div>
+            <div class="account-actions"><button id="googleSignIn" class="primary" type="button">Continue with Google</button><button id="accountButton" type="button">Create / link with email</button><button id="accountSignIn" type="button">Sign in with email</button></div>
           </div>
           <div class="username-fields" style="margin-top:12px"><label for="chatUsername">Player username</label><input id="chatUsername" maxlength="18" autocomplete="username" placeholder="3–18 letters, numbers or _"><button id="saveChatUsername" type="button">Save username</button></div>
           <div class="small muted" id="accountRequirementStatus">Link or sign in to a permanent account, then save your username.</div>
@@ -2065,6 +2068,21 @@ async function saveAccountOrSignIn(){
  try{localStorage.setItem('chessforge_pending_email',email);localStorage.setItem('chessforge_email_cooldown',String(Date.now()+60*60*1000));}catch(_){}
  setAccountStatus('Confirmation email sent once to '+email+'. Open it in this same browser. After confirmation, return here, enter your password, and press Create / link account again. The password is saved only after email verification.');
 }
+async function signInWithGoogle(){
+ const client=getMultiplayerClient();
+ const {data:{user},error:userError}=await client.auth.getUser();if(userError)throw userError;
+ const options={redirectTo:location.origin+location.pathname};
+ setAccountStatus('Redirecting to Google…');
+ let result;
+ if(user?.is_anonymous&&typeof client.auth.linkIdentity==='function'){
+  result=await client.auth.linkIdentity({provider:'google',options});
+ }else{
+  result=await client.auth.signInWithOAuth({provider:'google',options});
+ }
+ if(result?.error)throw result.error;
+ if(!result?.data?.url)throw Error('Google sign-in did not return a redirect URL. Check that Google is enabled under Supabase Authentication → Sign In / Providers and that this site URL is allowed.');
+ location.assign(result.data.url);
+}
 async function signInPermanentAccount(){
  const email=$('accountEmail').value.trim().toLowerCase(),password=$('accountPassword').value;
  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||!password)throw Error('Enter your email address and password.');
@@ -2228,6 +2246,7 @@ $('reportOpponent').onclick=()=>reportMatchOpponent().catch(e=>matchMessage(e.me
 $('voiceToggle').onclick=()=>toggleVoice().catch(e=>{$('voiceStatus').textContent=e.message;closeVoice();});
 $('voiceMute').onclick=()=>{voiceMuted=!voiceMuted;applyVoiceMute();};
 $('accountButton').onclick=()=>withAccountAction('accountButton',saveAccountOrSignIn,'Working…');
+$('googleSignIn').onclick=()=>withAccountAction('googleSignIn',signInWithGoogle,'Opening Google…');
 $('accountSignIn').onclick=()=>withAccountAction('accountSignIn',signInPermanentAccount,'Signing in…');
 $('saveChatUsername').onclick=()=>withAccountAction('saveChatUsername',saveChatUsername,'Saving…');
 $('refreshReports').onclick=()=>refreshModerationReports().catch(e=>matchMessage(e.message,true));
