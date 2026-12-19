@@ -1681,7 +1681,7 @@ const SUPABASE_URL="https://sbhznkcdtqvdmlltvyqy.supabase.co";
 const SUPABASE_KEY="sb_publishable_np3kLhsYXPG1Sr_fzp0zsA_5e5AWe2t";
 
 let multiplayer=null,onlineMatch=null,onlineColor=null,onlineChess=null,onlineSelected=null,onlineChannel=null,onlinePoll=null;
-let chatChannel=null,voiceChannel=null,voicePeer=null,voiceStream=null,voiceAudio=null,voiceStarted=false,voiceMuted=false;
+let chatChannel=null,chatMatchId=null,voiceChannel=null,voicePeer=null,voiceStream=null,voiceAudio=null,voiceStarted=false,voiceMuted=false;
 let chatSeen=new Set();
 function chatStatus(message,bad=false){$('chatMessages').dataset.status=message;if(bad)$('chatMessages').textContent=message;}
 function escapeChat(s){return String(s??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));}
@@ -1707,7 +1707,7 @@ async function renderChatMessage(row){
 }
 async function loadMatchChat(){
  if(!onlineMatch||!multiplayer)return;
- if(chatChannel)multiplayer.removeChannel(chatChannel);chatSeen.clear();$('chatMessages').textContent='';
+ if(chatChannel)multiplayer.removeChannel(chatChannel);chatChannel=null;chatMatchId=onlineMatch.id;chatSeen.clear();$('chatMessages').textContent='';
  const user=await ensureChatProfile();
  if(user?.is_anonymous){chatStatus('Create or link an email account to use match chat and voice. Your username can be saved first.');return;}
  const {data,error}=await multiplayer.from('chess_chat_messages').select('*').eq('match_id',onlineMatch.id).order('created_at',{ascending:true}).limit(100);
@@ -1906,7 +1906,7 @@ $('onlineFullscreen').onclick=toggleOnlineFullscreen;
 function updateOnlineMatch(m){
  onlineMatch=m;
  if(m.status==='completed'&&window.ChessSamaModes)window.ChessSamaModes.saveOnline(m,onlineColor);onlineChess=onlineChess||new Chess();try{onlineChess.load(m.fen);}catch(e){console.error(e);return;}
- const firstOpen=$('onlineGame').classList.contains('hidden');$('onlineGame').classList.remove('hidden');if(firstOpen)loadMatchChat().catch(e=>chatStatus(e.message,true));if(firstOpen&&m.status==='active')setOnlineFullscreen(true);if(m.status!=='waiting')$('roomShare').classList.add('hidden');$('onlineGameInfo').textContent=m.time_control+' · You are '+(onlineColor==='w'?'White':'Black');paintOnlineClocks();renderOnlineBoard();
+ const firstOpen=$('onlineGame').classList.contains('hidden');$('onlineGame').classList.remove('hidden');if(firstOpen||chatMatchId!==m.id)loadMatchChat().catch(e=>chatStatus(e.message,true));if(firstOpen&&m.status==='active')setOnlineFullscreen(true);if(m.status!=='waiting')$('roomShare').classList.add('hidden');$('onlineGameInfo').textContent=m.time_control+' · You are '+(onlineColor==='w'?'White':'Black');paintOnlineClocks();renderOnlineBoard();
  setOnlineFullscreen($('onlineGame').classList.contains('online-game-fullscreen')||m.status==='active');
  $('onlineStatus').textContent=m.status==='waiting'?'Waiting for an opponent…':m.status==='completed'?'Game over · '+(m.result||'Draw'):(onlineChess.turn()===onlineColor?'Your turn':'Opponent’s turn');
 }
