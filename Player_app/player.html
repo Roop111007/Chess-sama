@@ -1763,7 +1763,7 @@ async function startVoice(){
  voiceAudio=document.createElement('audio');voiceAudio.autoplay=true;voiceAudio.playsInline=true;document.body.appendChild(voiceAudio);
  voicePeer.ontrack=e=>{voiceAudio.srcObject=e.streams[0];if(voiceMuted)voiceAudio.muted=true;};
  voiceChannel=multiplayer.channel('chess-voice:'+onlineMatch.id,{config:{private:true}});
- let voiceOfferCreated=false;
+ let voiceOfferCreated=false;const pendingVoiceCandidates=[];
  voiceChannel.on('presence',{event:'sync'},async()=>{
   const members=voiceChannel.presenceState();
   const count=Object.values(members).reduce((n,list)=>n+(Array.isArray(list)?list.length:0),0);
@@ -1775,8 +1775,8 @@ async function startVoice(){
  });
  voiceChannel.on('broadcast',{event:'signal'},async({payload})=>{
   if(payload.from===user.id)return;
-  if(payload.description){await voicePeer.setRemoteDescription(payload.description);if(payload.description.type==='offer'){const answer=await voicePeer.createAnswer();await voicePeer.setLocalDescription(answer);await voiceChannel.send({type:'broadcast',event:'signal',payload:{from:user.id,description:voicePeer.localDescription}});}}
-  if(payload.candidate){try{await voicePeer.addIceCandidate(payload.candidate);}catch(e){console.warn('ICE candidate rejected',e);}}
+  if(payload.description){await voicePeer.setRemoteDescription(payload.description);while(pendingVoiceCandidates.length){try{await voicePeer.addIceCandidate(pendingVoiceCandidates.shift());}catch(e){console.warn('Queued ICE candidate rejected',e);}}if(payload.description.type==='offer'){const answer=await voicePeer.createAnswer();await voicePeer.setLocalDescription(answer);await voiceChannel.send({type:'broadcast',event:'signal',payload:{from:user.id,description:voicePeer.localDescription}});}}
+  if(payload.candidate){if(voicePeer.remoteDescription){try{await voicePeer.addIceCandidate(payload.candidate);}catch(e){console.warn('ICE candidate rejected',e);}}else pendingVoiceCandidates.push(payload.candidate);}
  });
  voicePeer.onicecandidate=e=>{if(e.candidate)voiceChannel?.send({type:'broadcast',event:'signal',payload:{from:user.id,candidate:e.candidate}});};
  await new Promise((resolve,reject)=>{voiceChannel.subscribe(async s=>{if(s==='SUBSCRIBED'){await voiceChannel.track({user_id:user.id,color:onlineColor});resolve();}if(s==='CHANNEL_ERROR'||s==='TIMED_OUT')reject(Error('Could not connect voice signalling.'));});});
@@ -1814,7 +1814,7 @@ async function saveAccountOrSignIn(){
   if(!password)throw Error('Enter a password to finish securing this account.');
   const {error:pwError}=await multiplayer.auth.updateUser({password});if(pwError)throw pwError;
   chatStatus('Password saved. Your account is now recoverable with email and password.');
-  await ensureChatProfile();return;
+  await ensureChatProfile();if(onlineMatch)await loadMatchChat();return;
  }
  const {error}=await multiplayer.auth.updateUser({email});
  if(error)throw error;
@@ -1823,7 +1823,7 @@ async function saveAccountOrSignIn(){
  if(updated?.is_anonymous){chatStatus('Check your email and confirm the address. After confirmation, return here and press Link email again to set your password.');return;}
  if(password){const {error:pwError}=await multiplayer.auth.updateUser({password});if(pwError)throw pwError;}
  chatStatus('Email linked to this account. Your username and match identity are preserved.');
- await ensureChatProfile();
+ await ensureChatProfile();if(onlineMatch)await loadMatchChat();
 }
 async function signInPermanentAccount(){
  const email=$('accountEmail').value.trim(),password=$('accountPassword').value;
