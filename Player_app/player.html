@@ -267,7 +267,7 @@ main:has(.play-screen:not(.hidden)){max-width:none;margin:0;padding:0}
 #chessModes .bot-start-button{width:100%;min-height:56px;margin-top:8px;border-radius:14px;font-size:18px}
 @media(min-width:600px){#chessModes .bot-setup-card{max-width:680px;margin-left:auto;margin-right:auto;padding:28px}#chessModes .bot-field{max-width:100%}}
 
-</style>
+\n/* Bot controls: blue primary actions and a clear move-list return path. */\n#botGamePanel .bot-actions button{background:#2563eb!important;color:#fff!important;border-color:#3b82f6!important;font-weight:800}\n#botGamePanel .bot-drawer-head{gap:8px;flex-wrap:wrap}\n#botGamePanel .bot-return-button{background:#2563eb;color:#fff;border-color:#3b82f6;font-weight:750}\n</style>
 </head>
 <body>
 <header class="app-header">
@@ -311,6 +311,8 @@ main:has(.play-screen:not(.hidden)){max-width:none;margin:0;padding:0}
         <label class="setting"><input type="checkbox" id="auto" checked> Auto-play opponent replies</label>
         <label class="setting"><input type="checkbox" id="sound" checked> Sound effects</label>
         <label class="setting"><input type="checkbox" id="legalmoves" checked> Show legal moves</label>
+        <label class="setting"><input type="checkbox" id="hidePuzzleEval"> Hide evaluation bar in puzzles</label>
+        <label class="setting"><input type="checkbox" id="expertUntimed"> Expert mode: untimed bot games</label>
         <label class="setting">Board <select id="boardtheme"><option value="classic">Classic</option><option value="forest">Forest</option><option value="midnight">Midnight</option><option value="wood">Wood</option></select></label>
         <label class="setting">Pieces <select id="piecestyle"><option value="classic">Classic</option><option value="bold">Bold</option><option value="outline">Outline</option><option value="soft">Soft</option></select></label>
       </div>
@@ -1578,14 +1580,17 @@ async function openNextPuzzle() {
 /* =====================================================================
  *  Settings persistence
  * ===================================================================== */
+function applyPuzzleEvalVisibility() { $('evalbar').style.display = $('hidePuzzleEval').checked ? 'none' : ''; }
+
 function loadSettings() {
   try {
     const bt = localStorage.getItem('chessforge_boardtheme'); if (bt) $('boardtheme').value = bt;
     const ps = localStorage.getItem('chessforge_piecestyle'); if (ps) { pieceStyle = ps; $('piecestyle').value = ps; }
-    for (const id of ['hints', 'auto', 'sound', 'legalmoves']) {
+    for (const id of ['hints', 'auto', 'sound', 'legalmoves', 'hidePuzzleEval', 'expertUntimed']) {
       const v = localStorage.getItem('chessforge_' + id);
       if (v !== null) $(id).checked = v === '1';
     }
+    applyPuzzleEvalVisibility();
   } catch (_) {}
 }
 const saveSetting = (k, v) => { try { localStorage.setItem('chessforge_' + k, v); } catch (_) {} };
@@ -1650,7 +1655,7 @@ $('cancelPromotion').onclick = () => {
 $('nextbtn').onclick = openNextPuzzle;
 $('boardtheme').onchange = () => { applyBoardTheme(); saveSetting('boardtheme', $('boardtheme').value); renderOnlineBoard(); window.ChessSamaModes?.refreshBoards?.(); };
 $('piecestyle').onchange = () => { pieceStyle = $('piecestyle').value; saveSetting('piecestyle', pieceStyle); renderBoard(); renderOnlineBoard(); window.ChessSamaModes?.refreshBoards?.(); };
-for (const id of ['hints', 'auto', 'sound', 'legalmoves']) $(id).onchange = () => { saveSetting(id, $(id).checked ? '1' : '0'); if (id === 'legalmoves') { renderBoard(); renderOnlineBoard(); window.ChessSamaModes?.refreshBoards?.(); } };
+for (const id of ['hints', 'auto', 'sound', 'legalmoves', 'hidePuzzleEval', 'expertUntimed']) $(id).onchange = () => { saveSetting(id, $(id).checked ? '1' : '0'); if (id === 'hidePuzzleEval') applyPuzzleEvalVisibility(); if (id === 'legalmoves') { renderBoard(); renderOnlineBoard(); window.ChessSamaModes?.refreshBoards?.(); } };
 
 
 /* =====================================================================
