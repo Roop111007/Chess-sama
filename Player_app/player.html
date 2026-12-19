@@ -1678,14 +1678,20 @@ $('backhome').onclick = () => show('home');
 $('playhome').onclick = () => { cancelPuzzle(); show('home'); };
 function openSettingsScreen(){
   const panel=$('settingsPanel');
-  if(panel.parentElement!==document.body)document.body.appendChild(panel);
+  if(!panel)return;
+  /* Keep the panel in its original DOM location; moving it can disrupt
+     page scripts that expect it to remain inside the home section. */
   panel.classList.remove('hidden');
   panel.classList.add('settings-screen-open');
+  panel.style.cssText += ';position:fixed!important;inset:0!important;z-index:2147483000!important;display:block!important;overflow-y:auto!important;overflow-x:hidden!important;box-sizing:border-box!important;width:100%!important;height:100dvh!important;margin:0!important;border-radius:0!important;';
   document.body.classList.add('settings-screen-active');
 }
 function closeSettingsScreen(){
-  $('settingsPanel').classList.add('hidden');
-  $('settingsPanel').classList.remove('settings-screen-open');
+  const panel=$('settingsPanel');
+  if(!panel)return;
+  panel.classList.add('hidden');
+  panel.classList.remove('settings-screen-open');
+  panel.style.cssText='';
   document.body.classList.remove('settings-screen-active');
 }
 window.openChessSettings = openSettingsScreen;
