@@ -322,7 +322,7 @@ main:has(.play-screen:not(.hidden)){max-width:none;margin:0;padding:0}
       <div class="panel">
         <h2>Play online</h2><p>Find an opponent or create a private room.</p>
         <label class="setting">Time control <select id="matchTime"><option>1+0</option><option>3+0</option><option>3+2</option><option selected>5+0</option><option>10+0</option><option>15+10</option></select></label>
-        <section class="panel" style="margin-top:12px;padding:14px">
+        <section id="requiredPlayerAccount" class="panel" style="margin-top:12px;padding:14px">
           <h3>Required player account</h3>
           <p class="small muted">A verified email account and unique username are required before you can enter online matchmaking. This lets moderators identify and suspend abusive accounts.</p>
           <div class="row"><input id="accountEmail" type="email" autocomplete="email" placeholder="Email address" style="min-width:0;flex:1"><input id="accountPassword" type="password" autocomplete="new-password" placeholder="Password" style="min-width:0;flex:1"><button id="accountButton" type="button">Link email</button><button id="accountSignIn" type="button">Sign in</button></div>
@@ -1690,9 +1690,12 @@ let chatSeen=new Set();
 function chatStatus(message,bad=false){$('chatMessages').dataset.status=message;if(bad)$('chatMessages').textContent=message;}
 function escapeChat(s){return String(s??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));}
 async function ensureChatProfile(){
- const {data:{user}}=await multiplayer.auth.getUser();if(!user)return null;
- const {data:profile}=await multiplayer.from('chess_profiles').select('username').eq('user_id',user.id).maybeSingle();
- if(profile?.username)$('chatUsername').value=profile.username;
+ const {data:{user},error}=await multiplayer.auth.getUser();if(error)throw error;if(!user)return null;
+ const {data:profile,error:profileError}=await multiplayer.from('chess_profiles').select('username').eq('user_id',user.id).maybeSingle();if(profileError)throw profileError;
+ const valid=!!profile?.username&&/^[A-Za-z0-9_]{3,18}$/.test(profile.username);
+ if(valid)$('chatUsername').value=profile.username;
+ const accountBox=$('requiredPlayerAccount');
+ if(accountBox){const unlocked=!user.is_anonymous&&valid;accountBox.classList.toggle('hidden',unlocked);if(unlocked)$('accountRequirementStatus').textContent='Signed in as '+profile.username+'. Account verified; online play is unlocked.';}
  return user;
 }
 async function saveChatUsername(){
@@ -1704,6 +1707,7 @@ async function saveChatUsername(){
  const {error}=await multiplayer.from('chess_profiles').upsert({user_id:user.id,username,updated_at:new Date().toISOString()},{onConflict:'user_id'});
  if(error)throw error;
  $('accountRequirementStatus').textContent='Account and username saved. Online matchmaking is unlocked.';
+ $('requiredPlayerAccount')?.classList.add('hidden');
  $('chatMessages').textContent='Username saved as '+username+'.';
 }
 async function renderChatMessage(row){
