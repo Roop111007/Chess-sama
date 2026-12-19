@@ -55,28 +55,32 @@ jobs:
           EOF
           npx cap add android
 
-          # Install the supplied Chess-sama icon into Android's launcher resources.
+          # Install the custom Chess-sama SVG as correctly sized Android launcher PNGs.
+          python -m pip install --quiet cairosvg
           python - <<'PY'
           from pathlib import Path
           import shutil
           import xml.etree.ElementTree as ET
 
-          source = Path("Player_app/icons/icon-512.png")
+          source = Path("Player_app/icons/chess-sama-icon.svg")
           print(f"Launcher icon: {source.resolve()}")
           if not source.is_file() or source.stat().st_size == 0:
               raise SystemExit(f"Launcher icon is missing or empty: {source}")
-          print(f"Launcher icon size: {source.stat().st_size} bytes")
 
+          import cairosvg
           res_root = Path("android/app/src/main/res")
-          for density in ("mdpi", "hdpi", "xhdpi", "xxhdpi", "xxxhdpi"):
+          sizes = {"mdpi": 48, "hdpi": 72, "xhdpi": 96, "xxhdpi": 144, "xxxhdpi": 192}
+          for density, size in sizes.items():
               target_dir = res_root / f"mipmap-{density}"
               target_dir.mkdir(parents=True, exist_ok=True)
-              shutil.copyfile(source, target_dir / "ic_launcher.png")
-              shutil.copyfile(source, target_dir / "ic_launcher_round.png")
+              for filename in ("ic_launcher.png", "ic_launcher_round.png"):
+                  cairosvg.svg2png(url=str(source), write_to=str(target_dir / filename),
+                                   output_width=size, output_height=size)
 
           drawable = res_root / "drawable-nodpi"
           drawable.mkdir(parents=True, exist_ok=True)
-          shutil.copyfile(source, drawable / "ic_launcher_foreground.png")
+          cairosvg.svg2png(url=str(source), write_to=str(drawable / "ic_launcher_foreground.png"),
+                           output_width=512, output_height=512)
 
           adaptive = res_root / "mipmap-anydpi-v26"
           adaptive.mkdir(parents=True, exist_ok=True)
