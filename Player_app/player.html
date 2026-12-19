@@ -337,7 +337,7 @@ main:has(.play-screen:not(.hidden)){max-width:none;margin:0;padding:0}
           <div class="row"><input id="chatInput" maxlength="500" placeholder="Message your opponent" style="min-width:0;flex:1"><button id="sendChat" type="button">Send</button></div>
           <div class="row" style="margin-top:8px"><button id="reportOpponent" type="button">Report opponent</button><button id="voiceToggle" type="button">Start voice</button><button id="voiceMute" type="button" disabled>Mute both</button></div>
           <div class="small muted" id="voiceStatus">Voice is optional and only available in this match.</div>
-          <div class="row" style="margin-top:10px"><input id="accountEmail" type="email" autocomplete="email" placeholder="Email for account" style="min-width:0;flex:1"><input id="accountPassword" type="password" autocomplete="new-password" placeholder="Password" style="min-width:0;flex:1"><button id="accountButton" type="button">Save account / sign in</button></div>
+          <div class="row" style="margin-top:10px"><input id="accountEmail" type="email" autocomplete="email" placeholder="Email for account" style="min-width:0;flex:1"><input id="accountPassword" type="password" autocomplete="new-password" placeholder="Password" style="min-width:0;flex:1"><button id="accountButton" type="button">Link email</button><button id="accountSignIn" type="button">Sign in</button></div>
           <div class="small muted">A username is shown in match chat. Add an email and password to make the anonymous session recoverable; email confirmation may be required.</div>
           <div id="moderatorPanel" class="hidden" style="margin-top:14px;border-top:1px solid #ffffff22;padding-top:12px">
             <h2>Moderator tools</h2><button id="refreshReports" type="button">Load reports</button>
@@ -1793,14 +1793,27 @@ async function refreshModerationReports(){
 }
 async function saveAccountOrSignIn(){
  const email=$('accountEmail').value.trim(),password=$('accountPassword').value;
- if(!email||password.length<8)throw Error('Enter an email and a password of at least 8 characters.');
+ if(!email)throw Error('Enter an email address.');
  const {data:{user}}=await multiplayer.auth.getUser();
- let result;
- if(user?.is_anonymous)result=await multiplayer.auth.updateUser({email,password});
- else result=await multiplayer.auth.signInWithPassword({email,password});
- if(result.error)throw result.error;
- $('chatMessages').textContent='Account details saved. Check your email if confirmation is requested.';
+ if(!user?.is_anonymous)throw Error('This session already has a permanent account. Use Sign in on a new session, or update your password in account settings.');
+ const {error}=await multiplayer.auth.updateUser({email});
+ if(error)throw error;
+ const {data:{session}}=await multiplayer.auth.refreshSession();
+ const {data:{user:updated}}=await multiplayer.auth.getUser();
+ if(updated?.is_anonymous){chatStatus('Check your email and confirm the address. After confirmation, return here to finish linking.');return;}
+ if(password){const {error:pwError}=await multiplayer.auth.updateUser({password});if(pwError)throw pwError;}
+ chatStatus('Email linked to this account. Your username and match identity are preserved.');
  await ensureChatProfile();
+}
+async function signInPermanentAccount(){
+ const email=$('accountEmail').value.trim(),password=$('accountPassword').value;
+ if(!email||!password)throw Error('Enter your email and password.');
+ const {error}=await multiplayer.auth.signInWithPassword({email,password});if(error)throw error;
+ const {data:{user}}=await multiplayer.auth.getUser();
+ if(user?.is_anonymous)throw Error('Please confirm the email link before signing in.');
+ chatStatus('Signed in. Your permanent account is ready for chat.');
+ await ensureChatProfile();
+ if(onlineMatch)await loadMatchChat();
 }
 
 function matchMessage(t,bad=false){$('matchStatus').textContent=t;$('matchStatus').style.color=bad?'var(--bad)':'var(--text)';}
@@ -1902,6 +1915,7 @@ $('reportOpponent').onclick=()=>reportMatchOpponent().catch(e=>matchMessage(e.me
 $('voiceToggle').onclick=()=>toggleVoice().catch(e=>{$('voiceStatus').textContent=e.message;closeVoice();});
 $('voiceMute').onclick=()=>{voiceMuted=!voiceMuted;applyVoiceMute();};
 $('accountButton').onclick=()=>saveAccountOrSignIn().catch(e=>chatStatus(e.message,true));
+$('accountSignIn').onclick=()=>signInPermanentAccount().catch(e=>chatStatus(e.message,true));
 $('refreshReports').onclick=()=>refreshModerationReports().catch(e=>matchMessage(e.message,true));
 
 
