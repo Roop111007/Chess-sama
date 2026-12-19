@@ -2254,8 +2254,34 @@ $('refreshReports').onclick=()=>refreshModerationReports().catch(e=>matchMessage
 
 
 
+async function handleAuthReturn(){
+  const params=new URLSearchParams(location.search);
+  const hashParams=new URLSearchParams(location.hash.replace(/^#/,''));
+  const oauthError=params.get('error_description')||params.get('error')||hashParams.get('error_description')||hashParams.get('error');
+  if(oauthError){setAccountStatus('Google sign-in failed: '+oauthError,true);return;}
+  const client=getMultiplayerClient();
+  const {data,error}=await client.auth.getSession();
+  if(error)throw error;
+  if(!data.session)return;
+  const {data:{user},error:userError}=await client.auth.getUser();
+  if(userError)throw userError;
+  if(!user)return;
+  if(user.is_anonymous){
+    setAccountStatus('Google did not finish linking to your account. Please try Continue with Google again.',true);
+    return;
+  }
+  await ensureChatProfile();
+  const profile=await client.from('chess_profiles').select('username').eq('user_id',user.id).maybeSingle();
+  if(profile.error)throw profile.error;
+  setAccountStatus(profile.data?.username
+    ? 'Google sign-in successful. Signed in as '+profile.data.username+'.'
+    : 'Google sign-in successful. Choose a username and save it to unlock online play.');
+  if(location.search)history.replaceState(history.state,'',location.origin+location.pathname+location.hash);
+}
 async function init() {
   loadSettings();
+  try{await handleAuthReturn();}catch(e){console.error('Auth callback:',e);setAccountStatus(e?.message||'Could not finish Google sign-in. Please try again.',true);}
+
   applyBoardTheme();
   if (location.protocol === 'file:') $('fileWarn').classList.remove('hidden');
   try {
