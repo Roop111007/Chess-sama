@@ -339,6 +339,10 @@ main:has(.play-screen:not(.hidden)){max-width:none;margin:0;padding:0}
           <div class="small muted" id="voiceStatus">Voice is optional and only available in this match.</div>
           <div class="row" style="margin-top:10px"><input id="accountEmail" type="email" autocomplete="email" placeholder="Email for account" style="min-width:0;flex:1"><input id="accountPassword" type="password" autocomplete="new-password" placeholder="Password" style="min-width:0;flex:1"><button id="accountButton" type="button">Save account / sign in</button></div>
           <div class="small muted">A username is shown in match chat. Add an email and password to make the anonymous session recoverable; email confirmation may be required.</div>
+          <div id="moderatorPanel" class="hidden" style="margin-top:14px;border-top:1px solid #ffffff22;padding-top:12px">
+            <h2>Moderator tools</h2><button id="refreshReports" type="button">Load reports</button>
+            <div id="moderationReports" class="status" style="text-align:left;white-space:normal">Moderator access only.</div>
+          </div>
         </section>
       </div>
     </section>
@@ -1766,6 +1770,27 @@ async function startVoice(){
  $('voiceStatus').textContent='Voice is connecting. Allow microphone access; both players must start voice.';
 }
 async function toggleVoice(){if(voiceStarted){closeVoice();return;}await startVoice();}
+async function refreshModerationReports(){
+ const {data:{user}}=await multiplayer.auth.getUser();
+ const {data:moderator,error:roleError}=await multiplayer.from('chess_moderators').select('user_id').eq('user_id',user.id).maybeSingle();
+ if(roleError||!moderator){$('moderatorPanel').classList.add('hidden');return;}
+ $('moderatorPanel').classList.remove('hidden');
+ const {data:reports,error}=await multiplayer.from('chess_chat_reports').select('*').eq('status','open').order('created_at',{ascending:true}).limit(50);
+ if(error)throw error;
+ const root=$('moderationReports');root.replaceChildren();
+ if(!reports?.length){root.textContent='No open reports.';return;}
+ for(const report of reports){
+  const card=document.createElement('div');card.style.cssText='padding:9px 0;border-bottom:1px solid #ffffff22';
+  const label=document.createElement('div');label.textContent='Report #'+report.id+' · '+report.reason+' · reported account '+report.reported_user_id.slice(0,8)+'…'+(report.details?' · '+report.details:'');card.appendChild(label);
+  const controls=document.createElement('div');controls.className='row';controls.style.marginTop='7px';
+  const make=(caption,action,extra={})=>{const b=document.createElement('button');b.type='button';b.textContent=caption;b.onclick=async()=>{b.disabled=true;try{const {data,error}=await multiplayer.functions.invoke('chess-moderate',{body:{action,report_id:report.id,...extra}});if(error)throw error;if(data?.error)throw Error(data.error);await refreshModerationReports();}catch(e){b.disabled=false;label.textContent+=' · '+e.message;}};controls.appendChild(b);};
+  make('Dismiss','review_report',{status:'dismissed'});
+  make('Mark reviewing','review_report',{status:'reviewing'});
+  make('Suspend 24h','suspend',{user_id:report.reported_user_id,hours:24,reason:'Chat conduct report'});
+  make('Suspend permanently','suspend',{user_id:report.reported_user_id,hours:null,reason:'Chat conduct report'});
+  card.appendChild(controls);root.appendChild(card);
+ }
+}
 async function saveAccountOrSignIn(){
  const email=$('accountEmail').value.trim(),password=$('accountPassword').value;
  if(!email||password.length<8)throw Error('Enter an email and a password of at least 8 characters.');
@@ -1877,6 +1902,8 @@ $('reportOpponent').onclick=()=>reportMatchOpponent().catch(e=>matchMessage(e.me
 $('voiceToggle').onclick=()=>toggleVoice().catch(e=>{$('voiceStatus').textContent=e.message;closeVoice();});
 $('voiceMute').onclick=()=>{voiceMuted=!voiceMuted;applyVoiceMute();};
 $('accountButton').onclick=()=>saveAccountOrSignIn().catch(e=>chatStatus(e.message,true));
+$('refreshReports').onclick=()=>refreshModerationReports().catch(e=>matchMessage(e.message,true));
+
 
 
 async function init() {
