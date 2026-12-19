@@ -3,7 +3,7 @@
 const $ = id => document.getElementById(id);
 const URL_BASE='https://sbhznkcdtqvdmlltvyqy.supabase.co';
 const KEY='sb_publishable_np3kLhsYXPG1Sr_fzp0zsA_5e5AWe2t';
-let client, worker, ready=false, busy=false, engineFailed=false, task=null, taskQueue=[], game=null, color='w', selected=null, pendingPremove=null, saved=new Set(), reviewGame=null, lastBotRow=null, lastRatingUpdate=null, lastRatedGameId=null, clockTimer=null, searchTimer=null, startupTimer=null, clockRemaining={w:0,b:0}, clockStamp=0, gameGeneration=0, resetting=false;
+let client, worker, ready=false, busy=false, engineFailed=false, task=null, taskQueue=[], game=null, color='w', selected=null, pendingPremove=null, saved=new Set(), reviewGame=null, lastBotRow=null, lastRatingUpdate=null, lastRatedGameId=null, clockTimer=null, searchTimer=null, startupTimer=null, clockRemaining={w:0,b:0}, clockStamp=0, gameGeneration=0, resetting=false, dragStartSquare=null, suppressBoardClickUntil=0;
 function el(tag, text, cls){const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;}
 async function supa(){if(!window.supabase)throw Error('Supabase did not load');if(!client)client=window.supabase.createClient(URL_BASE,KEY);let s=await client.auth.getSession();if(s.error)throw s.error;if(!s.data.session){let a=await client.auth.signInAnonymously();if(a.error)throw a.error;}return client;}
 function status(t,bad){const n=$('botStatus');if(n){n.textContent=t;n.style.color=bad?'#ff8585':'';}}
@@ -73,7 +73,7 @@ function initEngine(){
                 if(uci[4])move.promotion=uci[4];
                 const played=game.move(move);
                 if(!played)throw new Error('Stockfish returned an illegal move.');
-                selected=null;render();moved=true;void finishBot();if(pendingPremove)void playPendingPremove();
+                selected=null;animateBoardMove($('botBoard'),uci.slice(0,2),uci.slice(2,4),glyph(played),render);moved=true;void finishBot();if(pendingPremove)void playPendingPremove();
               }
             }catch(err){
               playFallbackBot(completedTask,err.message||'Stockfish move was invalid.');
@@ -220,7 +220,8 @@ function releaseEngine(){
   return true;
 }
 function glyph(p){return p?({w:{k:'♔',q:'♕',r:'♖',b:'♗',n:'♘',p:'♙'},b:{k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟'}}[p.color][p.type]):'';}
-function drawBoard(root,g,sel,bottom,onClick){root.classList.remove('piece-classic','piece-bold','piece-outline','piece-soft');const style=localStorage.getItem('chessforge_piecestyle')||'classic';root.classList.add('piece-'+style);root.innerHTML='';const showLegal=$('legalmoves')?.checked!==false;const rows=g.board();for(let y=0;y<8;y++)for(let x=0;x<8;x++){const r=bottom?y:7-y,c=bottom?x:7-x,sq=String.fromCharCode(97+c)+(8-r),p=rows[r][c],b=el('button',glyph(p),'online-square '+((r+c)%2===0?'light':'dark'));b.type='button';if(sq===sel)b.classList.add('selected');if(showLegal&&sel&&g.moves({square:sel,verbose:true}).some(m=>m.to===sq))b.classList.add('legal');b.onclick=()=>onClick(sq);root.appendChild(b);}}
+function drawBoard(root,g,sel,bottom,onClick){root.classList.remove('piece-classic','piece-bold','piece-outline','piece-soft');const style=localStorage.getItem('chessforge_piecestyle')||'classic';root.classList.add('piece-'+style);root.innerHTML='';const showLegal=$('legalmoves')?.checked!==false;const rows=g.board();for(let y=0;y<8;y++)for(let x=0;x<8;x++){const r=bottom?y:7-y,c=bottom?x:7-x,sq=String.fromCharCode(97+c)+(8-r),p=rows[r][c],b=el('button',glyph(p),'online-square '+((r+c)%2===0?'light':'dark'));b.type='button';b.dataset.square=sq;if(sq===sel)b.classList.add('selected');if(showLegal&&sel&&g.moves({square:sel,verbose:true}).some(m=>m.to===sq))b.classList.add('legal');b.onpointerdown=e=>{if(e.pointerType!=='mouse'||e.button===0)dragStartSquare=sq;};b.onpointerup=()=>{if(dragStartSquare&&dragStartSquare!==sq){const from=dragStartSquare;dragStartSquare=null;suppressBoardClickUntil=Date.now()+450;onClick(from);onClick(sq);}};b.onclick=()=>{if(Date.now()<suppressBoardClickUntil)return;onClick(sq);};root.appendChild(b);}}
+function animateBoardMove(root,from,to,pieceGlyph,redraw){const a=root?.querySelector('[data-square="'+from+'"]')?.getBoundingClientRect();const b=root?.querySelector('[data-square="'+to+'"]')?.getBoundingClientRect();redraw();const target=root?.querySelector('[data-square="'+to+'"]');if(!a||!b||!pieceGlyph||!target?.animate)return;const ghost=el('span',pieceGlyph);Object.assign(ghost.style,{position:'fixed',left:a.left+'px',top:a.top+'px',width:a.width+'px',height:a.height+'px',display:'flex',alignItems:'center',justifyContent:'center',fontSize:getComputedStyle(target).fontSize,lineHeight:'1',pointerEvents:'none',zIndex:'10001',color:'#f8f8f2',textShadow:'0 1px 3px #0008'});document.body.appendChild(ghost);const anim=ghost.animate([{transform:'translate(0,0)'},{transform:'translate('+(b.left-a.left)+'px,'+(b.top-a.top)+'px'}],{duration:145,easing:'cubic-bezier(.2,.75,.25,1)'});anim.onfinish=()=>ghost.remove();anim.oncancel=()=>ghost.remove();}
 function render(){botReviewPly=game.history().length;drawBoard($('botBoard'),game,selected,color==='w',clickSquare);$('botTurn').textContent=game.game_over()?'Game finished':game.turn()===color?'Your turn':(window.__botName||'Bot')+' is thinking…';const h=game.history();$('botMoves').textContent=h.map((m,i)=>(i%2===0?(Math.floor(i/2)+1)+'. ':'')+m).join(' ');$('botUndo').disabled=h.length<2;$('botHint').disabled=busy||game.turn()!==color||game.game_over();$('botMoveList').innerHTML='';h.forEach((m,i)=>{const b=el('button',(Math.floor(i/2)+1)+(i%2?'… ':' . ')+m,'bot-move-item');b.onclick=()=>showBotMove(i+1);$('botMoveList').append(b);});$('botMoveCount').textContent=h.length+' half-moves';}
 async function clickSquare(sq){
  if(!game||game.game_over()||botReviewPly<game.history().length)return;
@@ -238,8 +239,8 @@ async function clickSquare(sq){
  if(selected){
   const m=game.moves({square:selected,verbose:true}).find(x=>x.to===sq);
   if(m){
-   const before=game.fen();game.move({from:selected,to:sq,promotion:m.flags.includes('p')?'q':undefined});
-   selected=null;render();if($('learnMode')?.checked)await learnFeedback(before,game.fen());
+   const from=selected,before=game.fen(),moving=game.get(from);game.move({from,to:sq,promotion:m.flags.includes('p')?'q':undefined});
+   selected=null;animateBoardMove($('botBoard'),from,sq,glyph(moving),render);if($('learnMode')?.checked)await learnFeedback(before,game.fen());
    if(game.game_over()){finishBot();return;}
    enqueueTask({type:'bot',elo:+$('botElo').value,fen:game.fen(),generation:gameGeneration});return;
   }
