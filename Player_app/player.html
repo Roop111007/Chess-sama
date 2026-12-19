@@ -357,7 +357,7 @@ body.settings-screen-active{overflow:hidden}
         <label class="setting"><input type="checkbox" id="legalmoves" checked> Show legal moves</label>
         <label class="setting"><input type="checkbox" id="hidePuzzleEval"> Hide evaluation bar in puzzles</label>
         <label class="setting"><input type="checkbox" id="expertMode"> Expert mode: hide clocks in timed bot matches</label>
-        <label class="setting"><input type="checkbox" id="premove"> Enable premoves in bot games</label>
+        <label class="setting"><input type="checkbox" id="premove"> Enable premoves in bot, online and puzzle games</label>
         <label class="setting">Board <select id="boardtheme"><option value="classic">Classic</option><option value="forest">Forest</option><option value="midnight">Midnight</option><option value="wood">Wood</option></select></label>
         <label class="setting">Pieces <select id="piecestyle"><option value="classic">Classic</option><option value="bold">Bold</option><option value="outline">Outline</option><option value="soft">Soft</option></select></label>
       </div>
@@ -1483,9 +1483,28 @@ function openPuzzle(p, num) {
   }, 600);
 }
 
+let pendingPuzzlePremove = null;
 function onSquareClick(sq) {
-  if (!game || !currentPuzzle || waitingForOpponent || puzzleSolved || wrongMove) return;
+  if (!game || !currentPuzzle || puzzleSolved || wrongMove) return;
   const white = game.turn === 'w';
+  if (waitingForOpponent) {
+    if (localStorage.getItem('chessforge_premove') !== '1') return;
+    const playerWhite = !white;
+    const piece = game.b[sq];
+    if (selected >= 0) {
+      const from = selected, source = game.b[from];
+      if (source && isWhite(source) === playerWhite && (!piece || isWhite(piece) !== playerWhite)) {
+        pendingPuzzlePremove = {from, to:sq};
+        selected = -1;
+        setStatus('Premove queued. It will be checked after the opponent replies.');
+        showTargets(-1);
+        return;
+      }
+    }
+    selected = piece && isWhite(piece) === playerWhite ? sq : -1;
+    showTargets(selected, false);
+    return;
+  }
   const piece = game.b[sq];
   engineHL = null;
 
@@ -1611,8 +1630,15 @@ function playOpponentReply() {
   sndMove();
   renderBoard();
 
-  if (solutionIndex >= puzzleMoves.length) { finishPuzzle(); return; }
-  setStatus('Your move.');
+  if (solutionIndex >= puzzleMoves.length) { pendingPuzzlePremove = null; finishPuzzle(); return; }
+  if (pendingPuzzlePremove) {
+    const queued = pendingPuzzlePremove;
+    pendingPuzzlePremove = null;
+    const playerWhite = game.turn === 'w';
+    const candidates = generateMoves(game, playerWhite).filter(m => m.from === queued.from && m.to === queued.to);
+    if (candidates.length) { tryPlayerMove(candidates); return; }
+    setStatus('Premove cancelled: that move is no longer available. Your move.');
+  } else setStatus('Your move.');
   requestAnalysis();
 }
 
@@ -1963,9 +1989,21 @@ function animateOnlineMove(from,to,pieceGlyph){
  anim.onfinish=()=>{ghost.remove();target.style.color='';};
  anim.oncancel=()=>{ghost.remove();target.style.color='';};
 }
+let pendingOnlinePremove=null, onlinePremoveSending=false;
 async function onlineSquareClick(sq){
- if(!onlineChess||!onlineMatch||onlineMatch.status!=='active'||onlineChess.turn()!==onlineColor)return;
+ if(!onlineChess||!onlineMatch||onlineMatch.status!=='active')return;
  const p=onlineChess.get(sq);
+ if(onlineChess.turn()!==onlineColor){
+  if(localStorage.getItem('chessforge_premove')!=='1')return;
+  if(onlineSelected){
+   const from=onlineSelected,source=onlineChess.get(from);
+   if(source&&source.color===onlineColor&&(!p||p.color!==onlineColor)){
+    pendingOnlinePremove={from,to:sq};onlineSelected=null;renderOnlineBoard();
+    $('onlineStatus').textContent='Premove queued · waiting for your turn';return;
+   }
+  }
+  onlineSelected=p&&p.color===onlineColor?sq:null;renderOnlineBoard();return;
+ }
  if(onlineSelected){const opts=onlineChess.moves({square:onlineSelected,verbose:true}).filter(m=>m.to===sq);if(opts.length){
   const from=onlineSelected,promotion=opts.some(m=>m.flags.includes('p'))?'q':undefined;
   const movingPiece=onlineChess.get(from);const glyph=movingPiece?({w:{k:'♔',q:'♕',r:'♖',b:'♗',n:'♘',p:'♙'},b:{k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟'}}[movingPiece.color][movingPiece.type]):'';
@@ -1994,12 +2032,22 @@ document.addEventListener('fullscreenchange',()=>{
  if(!document.fullscreenElement&&$('onlineGame').classList.contains('online-game-fullscreen')&&onlineMatch?.status!=='active')setOnlineFullscreen(false);
 });
 $('onlineFullscreen').onclick=toggleOnlineFullscreen;
+async function playPendingOnlinePremove(){
+ if(onlinePremoveSending||!pendingOnlinePremove||!onlineChess||!onlineMatch||onlineMatch.status!=='active'||onlineChess.turn()!==onlineColor)return;
+ const queued=pendingOnlinePremove;
+ const legal=onlineChess.moves({square:queued.from,verbose:true}).find(m=>m.to===queued.to);
+ if(!legal){pendingOnlinePremove=null;$('onlineStatus').textContent='Premove cancelled: move is no longer legal. Your turn.';return;}
+ pendingOnlinePremove=null;onlinePremoveSending=true;onlineSelected=queued.from;
+ try{await onlineSquareClick(queued.to);}finally{onlinePremoveSending=false;}
+}
 function updateOnlineMatch(m){
  onlineMatch=m;
  if(m.status==='completed'&&window.ChessSamaModes)window.ChessSamaModes.saveOnline(m,onlineColor);onlineChess=onlineChess||new Chess();try{onlineChess.load(m.fen);}catch(e){console.error(e);return;}
  const firstOpen=$('onlineGame').classList.contains('hidden');$('onlineGame').classList.remove('hidden');if(firstOpen||chatMatchId!==m.id)loadMatchChat().catch(e=>chatStatus(e.message,true));if(firstOpen&&m.status==='active')setOnlineFullscreen(true);if(m.status!=='waiting')$('roomShare').classList.add('hidden');$('onlineGameInfo').textContent=m.time_control+' · You are '+(onlineColor==='w'?'White':'Black');paintOnlineClocks();renderOnlineBoard();
  setOnlineFullscreen($('onlineGame').classList.contains('online-game-fullscreen')||m.status==='active');
  $('onlineStatus').textContent=m.status==='waiting'?'Waiting for an opponent…':m.status==='completed'?'Game over · '+(m.result||'Draw'):(onlineChess.turn()===onlineColor?'Your turn':'Opponent’s turn');
+ if(m.status==='completed')pendingOnlinePremove=null;
+ else if(pendingOnlinePremove&&onlineChess.turn()===onlineColor)queueMicrotask(()=>playPendingOnlinePremove());
 }
 function watchMatch(id){
  if(onlineChannel)multiplayer.removeChannel(onlineChannel);if(onlinePoll)clearInterval(onlinePoll);
