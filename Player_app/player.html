@@ -267,7 +267,7 @@ main:has(.play-screen:not(.hidden)){max-width:none;margin:0;padding:0}
 #chessModes .bot-start-button{width:100%;min-height:56px;margin-top:8px;border-radius:14px;font-size:18px}
 @media(min-width:600px){#chessModes .bot-setup-card{max-width:680px;margin-left:auto;margin-right:auto;padding:28px}#chessModes .bot-field{max-width:100%}}
 
-</style>
+\n/* Bot controls: blue primary actions and a clear move-list return path. */\n#botGamePanel .bot-actions button{background:#2563eb!important;color:#fff!important;border-color:#3b82f6!important;font-weight:800}\n#botGamePanel .bot-drawer-head{gap:8px;flex-wrap:wrap}\n#botGamePanel .bot-return-button{background:#2563eb;color:#fff;border-color:#3b82f6;font-weight:750}\n</style>
 </head>
 <body>
 <header class="app-header">
@@ -311,6 +311,8 @@ main:has(.play-screen:not(.hidden)){max-width:none;margin:0;padding:0}
         <label class="setting"><input type="checkbox" id="auto" checked> Auto-play opponent replies</label>
         <label class="setting"><input type="checkbox" id="sound" checked> Sound effects</label>
         <label class="setting"><input type="checkbox" id="legalmoves" checked> Show legal moves</label>
+        <label class="setting"><input type="checkbox" id="hidePuzzleEval"> Hide evaluation bar in puzzles</label>
+        <label class="setting"><input type="checkbox" id="expertMode"> Expert mode: hide clocks in timed bot matches</label>
         <label class="setting">Board <select id="boardtheme"><option value="classic">Classic</option><option value="forest">Forest</option><option value="midnight">Midnight</option><option value="wood">Wood</option></select></label>
         <label class="setting">Pieces <select id="piecestyle"><option value="classic">Classic</option><option value="bold">Bold</option><option value="outline">Outline</option><option value="soft">Soft</option></select></label>
       </div>
@@ -328,6 +330,20 @@ main:has(.play-screen:not(.hidden)){max-width:none;margin:0;padding:0}
       <div id="onlineGame" class="panel hidden"><div class="bar"><div><strong>Online game</strong><div class="small muted" id="onlineGameInfo"></div></div><div class="row"><button id="onlineFullscreen" class="ghost" type="button" aria-pressed="true">Exit fullscreen</button><button id="resignMatch" class="ghost">Resign</button></div></div>
         <div class="metricgrid" style="margin-bottom:12px"><div class="metric"><strong id="whiteClock">5:00</strong><small>White</small></div><div class="metric"><strong id="blackClock">5:00</strong><small>Black</small></div></div>
         <div id="onlineBoard" class="board" style="max-width:560px;margin:auto"></div><div class="status" id="onlineStatus">Waiting for opponent…</div>
+        <section class="panel" style="margin-top:12px;padding:14px">
+          <h2>Match chat</h2>
+          <div class="row"><input id="chatUsername" maxlength="18" placeholder="Username (3–18 letters, numbers or _)"><button id="saveChatUsername" type="button">Save username</button></div>
+          <div id="chatMessages" class="status" aria-live="polite" style="height:150px;overflow:auto;white-space:pre-wrap;text-align:left"></div>
+          <div class="row"><input id="chatInput" maxlength="500" placeholder="Message your opponent" style="min-width:0;flex:1"><button id="sendChat" type="button">Send</button></div>
+          <div class="row" style="margin-top:8px"><button id="reportOpponent" type="button">Report opponent</button><button id="voiceToggle" type="button">Start voice</button><button id="voiceMute" type="button" disabled>Mute both</button></div>
+          <div class="small muted" id="voiceStatus">Voice is optional and only available in this match.</div>
+          <div class="row" style="margin-top:10px"><input id="accountEmail" type="email" autocomplete="email" placeholder="Email for account" style="min-width:0;flex:1"><input id="accountPassword" type="password" autocomplete="new-password" placeholder="Password" style="min-width:0;flex:1"><button id="accountButton" type="button">Link email</button><button id="accountSignIn" type="button">Sign in</button></div>
+          <div class="small muted">A username is shown in match chat. Add an email and password to make the anonymous session recoverable; email confirmation may be required.</div>
+          <div id="moderatorPanel" class="hidden" style="margin-top:14px;border-top:1px solid #ffffff22;padding-top:12px">
+            <h2>Moderator tools</h2><button id="refreshReports" type="button">Load reports</button>
+            <div id="moderationReports" class="status" style="text-align:left;white-space:normal">Moderator access only.</div>
+          </div>
+        </section>
       </div>
     </section>
   </section>
@@ -1578,14 +1594,17 @@ async function openNextPuzzle() {
 /* =====================================================================
  *  Settings persistence
  * ===================================================================== */
+function applyPuzzleEvalVisibility() { const hidden = $('hidePuzzleEval').checked; $('evalbar').style.display = hidden ? 'none' : ''; const area = $('evalbar').parentElement; if (area) area.style.gridTemplateColumns = hidden ? 'minmax(0,1fr)' : ''; }
+
 function loadSettings() {
   try {
     const bt = localStorage.getItem('chessforge_boardtheme'); if (bt) $('boardtheme').value = bt;
     const ps = localStorage.getItem('chessforge_piecestyle'); if (ps) { pieceStyle = ps; $('piecestyle').value = ps; }
-    for (const id of ['hints', 'auto', 'sound', 'legalmoves']) {
-      const v = localStorage.getItem('chessforge_' + id);
+    for (const id of ['hints', 'auto', 'sound', 'legalmoves', 'hidePuzzleEval', 'expertMode']) {
+      const v = localStorage.getItem('chessforge_' + id) ?? (id === 'expertMode' ? localStorage.getItem('chessforge_expertUntimed') : null);
       if (v !== null) $(id).checked = v === '1';
     }
+    applyPuzzleEvalVisibility();
   } catch (_) {}
 }
 const saveSetting = (k, v) => { try { localStorage.setItem('chessforge_' + k, v); } catch (_) {} };
@@ -1650,7 +1669,7 @@ $('cancelPromotion').onclick = () => {
 $('nextbtn').onclick = openNextPuzzle;
 $('boardtheme').onchange = () => { applyBoardTheme(); saveSetting('boardtheme', $('boardtheme').value); renderOnlineBoard(); window.ChessSamaModes?.refreshBoards?.(); };
 $('piecestyle').onchange = () => { pieceStyle = $('piecestyle').value; saveSetting('piecestyle', pieceStyle); renderBoard(); renderOnlineBoard(); window.ChessSamaModes?.refreshBoards?.(); };
-for (const id of ['hints', 'auto', 'sound', 'legalmoves']) $(id).onchange = () => { saveSetting(id, $(id).checked ? '1' : '0'); if (id === 'legalmoves') { renderBoard(); renderOnlineBoard(); window.ChessSamaModes?.refreshBoards?.(); } };
+for (const id of ['hints', 'auto', 'sound', 'legalmoves', 'hidePuzzleEval', 'expertMode']) $(id).onchange = () => { saveSetting(id, $(id).checked ? '1' : '0'); if (id === 'hidePuzzleEval') applyPuzzleEvalVisibility(); if (id === 'legalmoves') { renderBoard(); renderOnlineBoard(); window.ChessSamaModes?.refreshBoards?.(); } };
 
 
 /* =====================================================================
@@ -1660,7 +1679,163 @@ for (const id of ['hints', 'auto', 'sound', 'legalmoves']) $(id).onchange = () =
 /* Online multiplayer */
 const SUPABASE_URL="https://sbhznkcdtqvdmlltvyqy.supabase.co";
 const SUPABASE_KEY="sb_publishable_np3kLhsYXPG1Sr_fzp0zsA_5e5AWe2t";
+
 let multiplayer=null,onlineMatch=null,onlineColor=null,onlineChess=null,onlineSelected=null,onlineChannel=null,onlinePoll=null;
+let chatChannel=null,chatMatchId=null,voiceChannel=null,voicePeer=null,voiceStream=null,voiceAudio=null,voiceStarted=false,voiceMuted=false;
+let chatSeen=new Set();
+function chatStatus(message,bad=false){$('chatMessages').dataset.status=message;if(bad)$('chatMessages').textContent=message;}
+function escapeChat(s){return String(s??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));}
+async function ensureChatProfile(){
+ const {data:{user}}=await multiplayer.auth.getUser();if(!user)return null;
+ const {data:profile}=await multiplayer.from('chess_profiles').select('username').eq('user_id',user.id).maybeSingle();
+ if(profile?.username)$('chatUsername').value=profile.username;
+ return user;
+}
+async function saveChatUsername(){
+ const user=await ensureChatProfile(),username=$('chatUsername').value.trim();
+ if(!user)throw Error('Sign in first.');
+ if(!/^[A-Za-z0-9_]{3,18}$/.test(username))throw Error('Use 3–18 letters, numbers or underscores.');
+ const {error}=await multiplayer.from('chess_profiles').upsert({user_id:user.id,username,updated_at:new Date().toISOString()},{onConflict:'user_id'});
+ if(error)throw error;
+ $('chatMessages').textContent='Username saved as '+username+'.';
+}
+async function renderChatMessage(row){
+ if(chatSeen.has(row.id))return;chatSeen.add(row.id);
+ const {data:profile}=await multiplayer.from('chess_profiles').select('username').eq('user_id',row.sender_id).maybeSingle();
+ const line=document.createElement('div');line.textContent=(profile?.username||'Player')+': '+row.body;
+ $('chatMessages').appendChild(line);$('chatMessages').scrollTop=$('chatMessages').scrollHeight;
+}
+async function loadMatchChat(){
+ if(!onlineMatch||!multiplayer)return;
+ if(chatChannel)multiplayer.removeChannel(chatChannel);chatChannel=null;chatMatchId=onlineMatch.id;chatSeen.clear();$('chatMessages').textContent='';
+ const user=await ensureChatProfile();
+ if(user?.is_anonymous){chatStatus('Create or link an email account to use match chat and voice. Your username can be saved first.');return;}
+ const {data,error}=await multiplayer.from('chess_chat_messages').select('*').eq('match_id',onlineMatch.id).order('created_at',{ascending:true}).limit(100);
+ if(error){chatStatus('Chat is unavailable: '+error.message,true);return;}
+ for(const row of data||[])await renderChatMessage(row);
+ chatChannel=multiplayer.channel('chess-chat-'+onlineMatch.id).on('postgres_changes',{event:'INSERT',schema:'public',table:'chess_chat_messages',filter:'match_id=eq.'+onlineMatch.id},p=>renderChatMessage(p.new)).subscribe();
+ refreshModerationReports().catch(()=>{});
+}
+let lastChatSentAt=0;
+async function sendMatchChat(){
+ const body=$('chatInput').value.trim();if(!body||!onlineMatch)return;
+ if(Date.now()-lastChatSentAt<1500)throw Error('Please wait a moment before sending another message.');
+ lastChatSentAt=Date.now();
+ const {data:{user}}=await multiplayer.auth.getUser();if(!user)throw Error('Sign in first.');
+ const {error}=await multiplayer.from('chess_chat_messages').insert({match_id:onlineMatch.id,sender_id:user.id,body});
+ if(error)throw error;$('chatInput').value='';
+}
+async function reportMatchOpponent(){
+ if(!onlineMatch)throw Error('No active match.');
+ const {data:{user}}=await multiplayer.auth.getUser();
+ const target=onlineMatch.white_player===user.id?onlineMatch.black_player:onlineMatch.white_player;
+ if(!target)throw Error('There is no opponent to report.');
+ const reason=prompt('Report reason: abusive_language, harassment, spam, or other','abusive_language');
+ if(!reason)return;
+ if(!['abusive_language','harassment','spam','other'].includes(reason.trim()))throw Error('Choose abusive_language, harassment, spam, or other.');
+ const details=prompt('Optional details (do not include private information)','')||null;
+ const {error}=await multiplayer.from('chess_chat_reports').insert({match_id:onlineMatch.id,reporter_id:user.id,reported_user_id:target,reason:reason.trim(),details});
+ if(error)throw error;matchMessage('Report submitted for moderator review.');
+}
+function closeVoice(){
+ voiceStarted=false;voiceMuted=false;
+ try{voiceStream?.getTracks().forEach(t=>t.stop());}catch(_){}
+ try{voicePeer?.close();}catch(_){}
+ voiceStream=null;voicePeer=null;
+ if(voiceAudio){voiceAudio.srcObject=null;voiceAudio.remove();voiceAudio=null;}
+ if(voiceChannel&&multiplayer)multiplayer.removeChannel(voiceChannel);voiceChannel=null;
+ $('voiceToggle').textContent='Start voice';$('voiceMute').disabled=true;$('voiceMute').textContent='Mute both';
+ $('voiceStatus').textContent='Voice is off.';
+}
+function applyVoiceMute(){
+ if(voiceStream)voiceStream.getAudioTracks().forEach(t=>t.enabled=!voiceMuted);
+ if(voiceAudio)voiceAudio.muted=voiceMuted;
+ $('voiceMute').textContent=voiceMuted?'Unmute both':'Mute both';
+ $('voiceStatus').textContent=voiceMuted?'Both microphones and incoming audio are muted.':'Voice connected; microphone and incoming audio are enabled.';
+}
+async function startVoice(){
+ if(!onlineMatch||onlineMatch.status!=='active')throw Error('Voice is available during an active match only.');
+ if(!navigator.mediaDevices?.getUserMedia||!window.RTCPeerConnection)throw Error('This browser does not support voice chat.');
+ const {data:{user}}=await multiplayer.auth.getUser();
+ voiceStream=await navigator.mediaDevices.getUserMedia({audio:true,video:false});
+ voicePeer=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'}]});
+ voiceStream.getTracks().forEach(t=>voicePeer.addTrack(t,voiceStream));
+ voiceAudio=document.createElement('audio');voiceAudio.autoplay=true;voiceAudio.playsInline=true;document.body.appendChild(voiceAudio);
+ voicePeer.ontrack=e=>{voiceAudio.srcObject=e.streams[0];if(voiceMuted)voiceAudio.muted=true;};
+ voiceChannel=multiplayer.channel('chess-voice:'+onlineMatch.id,{config:{private:true}});
+ let voiceOfferCreated=false;const pendingVoiceCandidates=[];
+ voiceChannel.on('presence',{event:'sync'},async()=>{
+  const members=voiceChannel.presenceState();
+  const count=Object.values(members).reduce((n,list)=>n+(Array.isArray(list)?list.length:0),0);
+  if(onlineColor==='w'&&count>=2&&!voiceOfferCreated){
+   voiceOfferCreated=true;
+   const offer=await voicePeer.createOffer();await voicePeer.setLocalDescription(offer);
+   await voiceChannel.send({type:'broadcast',event:'signal',payload:{from:user.id,description:voicePeer.localDescription}});
+  }
+ });
+ voiceChannel.on('broadcast',{event:'signal'},async({payload})=>{
+  if(payload.from===user.id)return;
+  if(payload.description){await voicePeer.setRemoteDescription(payload.description);while(pendingVoiceCandidates.length){try{await voicePeer.addIceCandidate(pendingVoiceCandidates.shift());}catch(e){console.warn('Queued ICE candidate rejected',e);}}if(payload.description.type==='offer'){const answer=await voicePeer.createAnswer();await voicePeer.setLocalDescription(answer);await voiceChannel.send({type:'broadcast',event:'signal',payload:{from:user.id,description:voicePeer.localDescription}});}}
+  if(payload.candidate){if(voicePeer.remoteDescription){try{await voicePeer.addIceCandidate(payload.candidate);}catch(e){console.warn('ICE candidate rejected',e);}}else pendingVoiceCandidates.push(payload.candidate);}
+ });
+ voicePeer.onicecandidate=e=>{if(e.candidate)voiceChannel?.send({type:'broadcast',event:'signal',payload:{from:user.id,candidate:e.candidate}});};
+ await new Promise((resolve,reject)=>{voiceChannel.subscribe(async s=>{if(s==='SUBSCRIBED'){await voiceChannel.track({user_id:user.id,color:onlineColor});resolve();}if(s==='CHANNEL_ERROR'||s==='TIMED_OUT')reject(Error('Could not connect voice signalling.'));});});
+ voiceStarted=true;$('voiceToggle').textContent='Stop voice';$('voiceMute').disabled=false;
+ $('voiceStatus').textContent='Voice is connecting. Allow microphone access; both players must start voice.';
+}
+async function toggleVoice(){if(voiceStarted){closeVoice();return;}await startVoice();}
+async function refreshModerationReports(){
+ const {data:{user}}=await multiplayer.auth.getUser();
+ const {data:moderator,error:roleError}=await multiplayer.from('chess_moderators').select('user_id').eq('user_id',user.id).maybeSingle();
+ if(roleError||!moderator){$('moderatorPanel').classList.add('hidden');return;}
+ $('moderatorPanel').classList.remove('hidden');
+ const {data:reports,error}=await multiplayer.from('chess_chat_reports').select('*').eq('status','open').order('created_at',{ascending:true}).limit(50);
+ if(error)throw error;
+ const root=$('moderationReports');root.replaceChildren();
+ if(!reports?.length){root.textContent='No open reports.';return;}
+ for(const report of reports){
+  const card=document.createElement('div');card.style.cssText='padding:9px 0;border-bottom:1px solid #ffffff22';
+  const label=document.createElement('div');label.textContent='Report #'+report.id+' · '+report.reason+' · reported account '+report.reported_user_id.slice(0,8)+'…'+(report.details?' · '+report.details:'');card.appendChild(label);
+  const controls=document.createElement('div');controls.className='row';controls.style.marginTop='7px';
+  const make=(caption,action,extra={})=>{const b=document.createElement('button');b.type='button';b.textContent=caption;b.onclick=async()=>{b.disabled=true;try{const {data,error}=await multiplayer.functions.invoke('chess-moderate',{body:{action,report_id:report.id,...extra}});if(error)throw error;if(data?.error)throw Error(data.error);await refreshModerationReports();}catch(e){b.disabled=false;label.textContent+=' · '+e.message;}};controls.appendChild(b);};
+  make('Dismiss','review_report',{status:'dismissed'});
+  make('Mark reviewing','review_report',{status:'reviewing'});
+  make('Suspend 24h','suspend',{user_id:report.reported_user_id,hours:24,reason:'Chat conduct report'});
+  make('Suspend permanently','suspend',{user_id:report.reported_user_id,hours:null,reason:'Chat conduct report'});
+  card.appendChild(controls);root.appendChild(card);
+ }
+}
+async function saveAccountOrSignIn(){
+ const email=$('accountEmail').value.trim(),password=$('accountPassword').value;
+ if(!email)throw Error('Enter an email address.');
+ const {data:{user}}=await multiplayer.auth.getUser();
+ if(!user?.is_anonymous){
+  if(email!==user.email)throw Error('This account already has a different email. Use Sign in to switch accounts.');
+  if(!password)throw Error('Enter a password to finish securing this account.');
+  const {error:pwError}=await multiplayer.auth.updateUser({password});if(pwError)throw pwError;
+  chatStatus('Password saved. Your account is now recoverable with email and password.');
+  await ensureChatProfile();if(onlineMatch)await loadMatchChat();return;
+ }
+ const {error}=await multiplayer.auth.updateUser({email});
+ if(error)throw error;
+ await multiplayer.auth.refreshSession();
+ const {data:{user:updated}}=await multiplayer.auth.getUser();
+ if(updated?.is_anonymous){chatStatus('Check your email and confirm the address. After confirmation, return here and press Link email again to set your password.');return;}
+ if(password){const {error:pwError}=await multiplayer.auth.updateUser({password});if(pwError)throw pwError;}
+ chatStatus('Email linked to this account. Your username and match identity are preserved.');
+ await ensureChatProfile();if(onlineMatch)await loadMatchChat();
+}
+async function signInPermanentAccount(){
+ const email=$('accountEmail').value.trim(),password=$('accountPassword').value;
+ if(!email||!password)throw Error('Enter your email and password.');
+ const {error}=await multiplayer.auth.signInWithPassword({email,password});if(error)throw error;
+ const {data:{user}}=await multiplayer.auth.getUser();
+ if(user?.is_anonymous)throw Error('Please confirm the email link before signing in.');
+ chatStatus('Signed in. Your permanent account is ready for chat.');
+ await ensureChatProfile();
+ if(onlineMatch)await loadMatchChat();
+}
+
 function matchMessage(t,bad=false){$('matchStatus').textContent=t;$('matchStatus').style.color=bad?'var(--bad)':'var(--text)';}
 async function initMultiplayer(){
  if(!window.supabase||!window.Chess)throw Error('Online chess libraries did not load. Refresh the page.');
@@ -1731,12 +1906,14 @@ $('onlineFullscreen').onclick=toggleOnlineFullscreen;
 function updateOnlineMatch(m){
  onlineMatch=m;
  if(m.status==='completed'&&window.ChessSamaModes)window.ChessSamaModes.saveOnline(m,onlineColor);onlineChess=onlineChess||new Chess();try{onlineChess.load(m.fen);}catch(e){console.error(e);return;}
- const firstOpen=$('onlineGame').classList.contains('hidden');$('onlineGame').classList.remove('hidden');if(firstOpen&&m.status==='active')setOnlineFullscreen(true);if(m.status!=='waiting')$('roomShare').classList.add('hidden');$('onlineGameInfo').textContent=m.time_control+' · You are '+(onlineColor==='w'?'White':'Black');paintOnlineClocks();renderOnlineBoard();
+ const firstOpen=$('onlineGame').classList.contains('hidden');$('onlineGame').classList.remove('hidden');if(firstOpen||chatMatchId!==m.id)loadMatchChat().catch(e=>chatStatus(e.message,true));if(firstOpen&&m.status==='active')setOnlineFullscreen(true);if(m.status!=='waiting')$('roomShare').classList.add('hidden');$('onlineGameInfo').textContent=m.time_control+' · You are '+(onlineColor==='w'?'White':'Black');paintOnlineClocks();renderOnlineBoard();
  setOnlineFullscreen($('onlineGame').classList.contains('online-game-fullscreen')||m.status==='active');
  $('onlineStatus').textContent=m.status==='waiting'?'Waiting for an opponent…':m.status==='completed'?'Game over · '+(m.result||'Draw'):(onlineChess.turn()===onlineColor?'Your turn':'Opponent’s turn');
 }
 function watchMatch(id){
  if(onlineChannel)multiplayer.removeChannel(onlineChannel);if(onlinePoll)clearInterval(onlinePoll);
+ closeVoice();
+
  onlineChannel=multiplayer.channel('chess-match-'+id).on('postgres_changes',{event:'UPDATE',schema:'public',table:'chess_matches',filter:'id=eq.'+id},p=>updateOnlineMatch(p.new)).subscribe();
  onlinePoll=setInterval(async()=>{const {data,error}=await multiplayer.from('chess_matches').select('*').eq('id',id).maybeSingle();if(!error&&data)updateOnlineMatch(data);},2500);
 }
@@ -1751,6 +1928,17 @@ $('createRoom').onclick=()=>startOnline('create',{time_control:$('matchTime').va
 $('joinRoom').onclick=()=>startOnline('join',{room_code:$('roomCodeInput').value.trim().toUpperCase()});
 $('copyRoomCode').onclick=()=>navigator.clipboard?.writeText($('roomCodeDisplay').textContent).then(()=>matchMessage('Room code copied.')).catch(()=>matchMessage('Copy the room code manually.'));
 $('resignMatch').onclick=async()=>{if(!onlineMatch||!confirm('Resign this game?'))return;try{const r=await matchAction('resign',{match_id:onlineMatch.id});updateOnlineMatch(r.match);}catch(e){matchMessage(e.message,true);}};
+$('saveChatUsername').onclick=()=>saveChatUsername().catch(e=>chatStatus(e.message,true));
+$('sendChat').onclick=()=>sendMatchChat().catch(e=>matchMessage(e.message,true));
+$('chatInput').addEventListener('keydown',e=>{if(e.key==='Enter')$('sendChat').click();});
+$('reportOpponent').onclick=()=>reportMatchOpponent().catch(e=>matchMessage(e.message,true));
+$('voiceToggle').onclick=()=>toggleVoice().catch(e=>{$('voiceStatus').textContent=e.message;closeVoice();});
+$('voiceMute').onclick=()=>{voiceMuted=!voiceMuted;applyVoiceMute();};
+$('accountButton').onclick=()=>saveAccountOrSignIn().catch(e=>chatStatus(e.message,true));
+$('accountSignIn').onclick=()=>signInPermanentAccount().catch(e=>chatStatus(e.message,true));
+$('refreshReports').onclick=()=>refreshModerationReports().catch(e=>matchMessage(e.message,true));
+
+
 
 async function init() {
   loadSettings();
