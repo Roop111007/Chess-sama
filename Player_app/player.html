@@ -342,6 +342,25 @@ body.settings-screen-active{overflow:hidden}
  #requiredPlayerAccount .account-fields button,#requiredPlayerAccount .username-fields button{width:100%;min-height:50px}
  #requiredPlayerAccount h3{font-size:21px}
 }
+
+/* Review colours mirror Learn mode: blunders are black, then descending quality. */
+#reviewMoves .review-move{border-left:6px solid transparent;text-align:left;font-weight:750}
+#reviewMoves .review-blunder{background:#101010!important;color:#fff!important;border-color:#000!important}
+#reviewMoves .review-mistake{background:#54251c!important;color:#ffe1d7!important;border-color:#f97316!important}
+#reviewMoves .review-inaccuracy{background:#382052!important;color:#ead7ff!important;border-color:#a855f7!important}
+#reviewMoves .review-good{background:#123b28!important;color:#b9f6cf!important;border-color:#22c55e!important}
+#reviewMoves .review-excellent{background:#102e59!important;color:#c9e4ff!important;border-color:#3b82f6!important}
+#reviewMoves .review-best{background:#30164d!important;color:#f0d6ff!important;border-color:#a855f7!important}
+#reviewMoves .review-brilliant{background:#581c24!important;color:#ffe0e5!important;border-color:#ef4444!important}
+#reviewMoves .review-genius{background:#123b62!important;color:#d6efff!important;border-color:#38bdf8!important}
+#reviewBoard .online-square.review-blunder{background:#101010!important;color:#fff!important;box-shadow:inset 0 0 0 4px #000!important}
+#reviewBoard .online-square.review-mistake{background:#9a3412!important;box-shadow:inset 0 0 0 4px #f97316!important}
+#reviewBoard .online-square.review-inaccuracy{background:#6b21a8!important;box-shadow:inset 0 0 0 4px #a855f7!important}
+#reviewBoard .online-square.review-good{background:#166534!important;box-shadow:inset 0 0 0 4px #22c55e!important}
+#reviewBoard .online-square.review-excellent{background:#1d4ed8!important;box-shadow:inset 0 0 0 4px #60a5fa!important}
+#reviewBoard .online-square.review-best{background:#6b21a8!important;box-shadow:inset 0 0 0 4px #c084fc!important}
+#reviewBoard .online-square.review-brilliant{background:#991b1b!important;box-shadow:inset 0 0 0 4px #ef4444!important}
+#reviewBoard .online-square.review-genius{background:#075985!important;box-shadow:inset 0 0 0 4px #38bdf8!important}
 </style>
 </head>
 <body>
@@ -401,7 +420,7 @@ body.settings-screen-active{overflow:hidden}
         <section id="requiredPlayerAccount" class="panel" style="margin-top:12px;padding:14px">
           <h3>Required player account</h3>
           <p class="small muted">A verified email account and unique username are required before you can enter online matchmaking. This lets moderators identify and suspend abusive accounts.</p>
-          <div class="row account-fields"><input id="accountEmail" type="email" autocomplete="email" placeholder="Email address" style="min-width:0;flex:1"><input id="accountPassword" type="password" autocomplete="new-password" placeholder="Password" style="min-width:0;flex:1"><button id="accountButton" type="button">Link email</button><button id="accountSignIn" type="button">Sign in</button></div>
+          <div class="row account-fields"><input id="accountEmail" type="email" autocomplete="email" placeholder="Email address" style="min-width:0;flex:1"><input id="accountPassword" type="password" autocomplete="current-password" placeholder="Password" style="min-width:0;flex:1"><button id="accountButton" type="button">Link email</button><button id="accountSignIn" type="button">Sign in</button></div>
           <div class="row username-fields" style="margin-top:8px"><input id="chatUsername" maxlength="18" placeholder="Username (3–18 letters, numbers or _)"><button id="saveChatUsername" type="button">Save username</button></div>
           <div class="small muted" id="accountRequirementStatus">Link or sign in to a permanent account, then save your username.</div>
         </section>
