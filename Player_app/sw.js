@@ -2,7 +2,7 @@
 // - App shell + engine files: network-first, cached copy used when offline.
 // - Puzzle batches are stored in IndexedDB and are not cached here.
 // - Anything under /api/ is never touched.
-const CACHE = 'chess-sama-player-v20';
+const CACHE = 'chess-sama-player-v21';
 
 const FILES = [
   './',
