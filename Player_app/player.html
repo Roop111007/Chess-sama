@@ -375,6 +375,13 @@ body.settings-screen-active{overflow:hidden}
  #requiredPlayerAccount .account-actions button,#requiredPlayerAccount .username-fields button{width:100%}
  #requiredPlayerAccount .account-fields input,#requiredPlayerAccount .username-fields input{font-size:18px!important;min-height:58px}
 }
+
+/* Online premove previews: visible blue overlays with a stronger tint for later queued moves. */
+#onlineBoard .online-premove-source{opacity:.18!important}
+#onlineBoard .online-premove-target{background:#72c7ff!important;background:rgba(36,139,255,var(--online-premove-alpha,.34))!important;box-shadow:inset 0 0 0 3px #4baaff!important}
+#onlineBoard .online-premove-target:after{content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(156,221,255,.25),rgba(22,118,201,.24));pointer-events:none}
+#onlineBoard .online-premove-target{outline:2px solid rgba(32,135,255,.75);outline-offset:-2px}
+#requiredPlayerAccount #accountRequirementStatus{font-size:15px;line-height:1.55;overflow-wrap:anywhere}
 </style>
 </head>
 <body>
@@ -1767,7 +1774,7 @@ function loadSettings() {
     const bt = localStorage.getItem('chessforge_boardtheme'); if (bt) $('boardtheme').value = bt;
     const ps = localStorage.getItem('chessforge_piecestyle'); if (ps) { pieceStyle = ps; $('piecestyle').value = ps; }
     for (const id of ['hints', 'auto', 'sound', 'legalmoves', 'hidePuzzleEval', 'expertMode', 'premove']) {
-      const v = localStorage.getItem('chessforge_' + id) ?? (id === 'expertMode' ? localStorage.getItem('chessforge_expertUntimed') : null);
+      const v = localStorage.getItem('chessforge_' + id) ?? (id === 'expertMode' ? localStorage.getItem('chessforge_expertUntimed') : id === 'premove' ? '1' : null);
       if (v !== null) $(id).checked = v === '1';
     }
     applyPuzzleEvalVisibility();
@@ -2025,48 +2032,62 @@ async function saveAccountOrSignIn(){
  await initMultiplayer();
  const email=$('accountEmail').value.trim().toLowerCase(),password=$('accountPassword').value;
  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))throw Error('Enter a valid email address.');
- if(password&&password.length<8)throw Error('Use a password with at least 8 characters.');
  const {data:{user},error:userError}=await multiplayer.auth.getUser();if(userError)throw userError;
  if(!user)throw Error('Your session expired. Refresh the page and try again.');
  if(!user.is_anonymous){
   if(user.email?.toLowerCase()!==email)throw Error('This session is linked to a different email. Use Sign in to switch accounts.');
-  if(!password)throw Error('Enter your password to update or confirm it.');
+  if(!password)throw Error('Email verified. Enter a password (at least 8 characters) and press Create / link account again.');
+  if(password.length<8)throw Error('Use a password with at least 8 characters.');
   const {error}=await multiplayer.auth.updateUser({password});if(error)throw error;
   await multiplayer.auth.refreshSession();
-  setAccountStatus('Account secured. Your username is the final step to unlock online play.');
+  try{localStorage.removeItem('chessforge_pending_email');localStorage.removeItem('chessforge_email_cooldown');}catch(_){}
+  setAccountStatus('Account secured. Save your username to unlock online play.');
   await ensureChatProfile();return;
  }
- setAccountStatus('Sending confirmation email…');
- const {error}=await multiplayer.auth.updateUser({email,...(password?{password}:{})});
- if(error)throw error;
- const {data:{user:updated},error:checkError}=await multiplayer.auth.getUser();if(checkError)throw checkError;
- if(updated?.is_anonymous){
-  setAccountStatus('Check your inbox and confirm the email address. Then return and sign in with your email and password.');
+ const pendingEmail=localStorage.getItem('chessforge_pending_email')||'';
+ const cooldown=Number(localStorage.getItem('chessforge_email_cooldown')||0);
+ if(pendingEmail===email&&cooldown>Date.now()){
+  const minutes=Math.ceil((cooldown-Date.now())/60000);
+  setAccountStatus('A confirmation email was already requested for this address. Check your inbox and spam folder. Do not request another yet ('+minutes+' min cooldown).');
   return;
  }
- await multiplayer.auth.refreshSession();
- setAccountStatus('Email linked. Save your username to unlock online play.');
- await ensureChatProfile();
+ setAccountStatus('Sending one confirmation email…');
+ const {error}=await multiplayer.auth.updateUser({email},{emailRedirectTo:location.origin+location.pathname});
+ if(error){
+  const message=String(error.message||error),code=String(error.code||'');
+  if(/rate.?limit|over_email_send_rate_limit|too many requests|429/i.test(message+' '+code)){
+   try{localStorage.setItem('chessforge_pending_email',email);localStorage.setItem('chessforge_email_cooldown',String(Date.now()+60*60*1000));}catch(_){}
+   throw Error('Supabase has reached its email sending limit. Its built-in sender currently allows only 2 emails per hour for the whole project. Wait for the limit to reset; repeated clicks cannot bypass it. A custom SMTP service is needed for reliable email confirmation.');
+  }
+  if(/manual.*link|identity.*link.*disabled/i.test(message))throw Error('Supabase rejected email linking. Check Authentication → Sign In / Providers and ensure email sign-in is enabled. '+message);
+  throw error;
+ }
+ try{localStorage.setItem('chessforge_pending_email',email);localStorage.setItem('chessforge_email_cooldown',String(Date.now()+60*60*1000));}catch(_){}
+ setAccountStatus('Confirmation email sent once to '+email+'. Open it in this same browser. After confirmation, return here, enter your password, and press Create / link account again. The password is saved only after email verification.');
 }
 async function signInPermanentAccount(){
  const email=$('accountEmail').value.trim().toLowerCase(),password=$('accountPassword').value;
  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||!password)throw Error('Enter your email address and password.');
- await initMultiplayer();
+ const client=getMultiplayerClient();
  setAccountStatus('Signing in…');
- const {data,error}=await multiplayer.auth.signInWithPassword({email,password});if(error)throw error;
+ const {data,error}=await client.auth.signInWithPassword({email,password});if(error)throw error;
  if(!data?.user||data.user.is_anonymous)throw Error('This is not a permanent email account. Confirm your email first.');
- await multiplayer.auth.getSession();
  await ensureChatProfile();
+ try{localStorage.removeItem('chessforge_pending_email');localStorage.removeItem('chessforge_email_cooldown');}catch(_){}
  setAccountStatus('Signed in. Check or save your username below.');
  if(onlineMatch)await loadMatchChat();
 }
 
 function matchMessage(t,bad=false){$('matchStatus').textContent=t;$('matchStatus').style.color=bad?'var(--bad)':'var(--text)';}
-async function initMultiplayer(){
+function getMultiplayerClient(){
  if(!window.supabase||!window.Chess)throw Error('Online chess libraries did not load. Refresh the page.');
  multiplayer=multiplayer||window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
- const {data,error}=await multiplayer.auth.getSession();if(error)throw error;
- if(!data.session){const x=await multiplayer.auth.signInAnonymously();if(x.error)throw x.error;}
+ return multiplayer;
+}
+async function initMultiplayer(){
+ const client=getMultiplayerClient();
+ const {data,error}=await client.auth.getSession();if(error)throw error;
+ if(!data.session){const x=await client.auth.signInAnonymously();if(x.error)throw x.error;}
  await ensureChatProfile();
 }
 async function matchAction(action,extra={}){const {data,error}=await multiplayer.functions.invoke('chess-match',{body:{action,...extra}});if(error)throw error;if(data?.error)throw Error(data.error);return data;}
@@ -2097,7 +2118,7 @@ function renderOnlineBoard(){
  const preview=localStorage.getItem('chessforge_premove')==='1'&&pendingOnlinePremove.length?projectedOnlinePremoveBoard():onlineChess;
  const rows=preview.board(),bottomWhite=onlineColor!=='b',marks=new Map();
  pendingOnlinePremove.forEach((m,i)=>{marks.set(m.from,{kind:'source',distance:i+1});marks.set(m.to,{kind:'target',distance:i+1});});
- for(let ri=0;ri<8;ri++)for(let ci=0;ci<8;ci++){const r=bottomWhite?ri:7-ri,c=bottomWhite?ci:7-ci,sq=String.fromCharCode(97+c)+(8-r),p=rows[r][c],el=document.createElement('button');el.type='button';el.dataset.square=sq;el.className='online-square '+((r+c)%2===0?'light':'dark');if(sq===onlineSelected)el.classList.add('selected');const mark=marks.get(sq);if(mark){el.classList.add('online-premove-'+mark.kind);el.style.setProperty('--online-premove-tint',(25+Math.min(1,mark.distance/8)*55)+'%');}if($('legalmoves')?.checked&&onlineSelected&&preview.moves({square:onlineSelected,verbose:true}).some(m=>m.to===sq))el.classList.add('legal');el.textContent=p?({w:{k:'♔',q:'♕',r:'♖',b:'♗',n:'♘',p:'♙'},b:{k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟'}}[p.color][p.type]):'';el.onpointerdown=e=>{if(e.pointerType!=='mouse'||e.button===0)window.__chessDragStart=sq;};el.onpointerup=()=>{if(window.__chessDragStart&&window.__chessDragStart!==sq){const from=window.__chessDragStart;window.__chessDragStart=null;window.__chessDragSuppress=Date.now()+450;onlineSquareClick(from);onlineSquareClick(sq);}};el.onclick=()=>{if(Date.now()<(window.__chessDragSuppress||0))return;onlineSquareClick(sq);};root.appendChild(el);}
+ for(let ri=0;ri<8;ri++)for(let ci=0;ci<8;ci++){const r=bottomWhite?ri:7-ri,c=bottomWhite?ci:7-ci,sq=String.fromCharCode(97+c)+(8-r),p=rows[r][c],el=document.createElement('button');el.type='button';el.dataset.square=sq;el.className='online-square '+((r+c)%2===0?'light':'dark');if(sq===onlineSelected)el.classList.add('selected');const mark=marks.get(sq);if(mark){el.classList.add('online-premove-'+mark.kind);el.style.setProperty('--online-premove-alpha',(0.30+Math.min(1,mark.distance/8)*0.52).toFixed(2));}if($('legalmoves')?.checked&&onlineSelected&&preview.moves({square:onlineSelected,verbose:true}).some(m=>m.to===sq))el.classList.add('legal');el.textContent=p?({w:{k:'♔',q:'♕',r:'♖',b:'♗',n:'♘',p:'♙'},b:{k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟'}}[p.color][p.type]):'';el.onpointerdown=e=>{if(e.pointerType!=='mouse'||e.button===0)window.__chessDragStart=sq;};el.onpointerup=()=>{if(window.__chessDragStart&&window.__chessDragStart!==sq){const from=window.__chessDragStart;window.__chessDragStart=null;window.__chessDragSuppress=Date.now()+450;onlineSquareClick(from);onlineSquareClick(sq);}};el.onclick=()=>{if(Date.now()<(window.__chessDragSuppress||0))return;onlineSquareClick(sq);};root.appendChild(el);}
 }
 function animateOnlineMove(from,to,pieceGlyph){
  const board=$('onlineBoard'),source=board.querySelector('[data-square="'+from+'"]'),target=board.querySelector('[data-square="'+to+'"]');
