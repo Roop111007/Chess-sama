@@ -308,7 +308,8 @@ async function prepareBotGameOverStats(){
   const scores=[];for(const fen of fens)scores.push(await evaluate(fen));
   let best=0,brilliant=0,blunder=0;
   for(let i=0;i<sides.length;i++){
-   const delta=sides[i]==='w'?scores[i+1]-scores[i]:scores[i]-scores[i+1];
+   if(sides[i]!==color)continue;
+   const delta=color==='w'?scores[i+1]-scores[i]:scores[i]-scores[i+1];
    const loss=Math.max(0,-delta);
    if(loss<=5)best++;
    if(loss>=150)blunder++;
