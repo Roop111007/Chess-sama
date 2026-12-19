@@ -325,6 +325,10 @@ body.settings-screen-active{overflow:hidden}
 
 
 
+
+#onlineBoard .online-premove-source{opacity:.24!important}
+#onlineBoard .online-premove-target{background:color-mix(in srgb,#72c7ff var(--online-premove-tint,28%),var(--light))!important;box-shadow:inset 0 0 0 3px #79caff!important}
+#onlineBoard .online-premove-target:after{content:'';position:absolute;inset:0;background:linear-gradient(135deg,#9cddff55,#1676c955);pointer-events:none}
 </style>
 </head>
 <body>
@@ -2005,9 +2009,22 @@ function paintOnlineClocks(){
  $('whiteClock').textContent=clockText(white);$('blackClock').textContent=clockText(black);
 }
 if(!onlineClockTicker)onlineClockTicker=setInterval(paintOnlineClocks,200);
+function projectedOnlinePremoveBoard(){
+ const projected=new Chess();projected.load(onlineChess.fen());
+ for(const queued of pendingOnlinePremove){
+  const fields=projected.fen().split(' ');fields[1]=onlineColor;projected.load(fields.join(' '));
+  const legal=projected.moves({square:queued.from,verbose:true}).find(m=>m.to===queued.to);
+  if(!legal)break;
+  projected.move({from:queued.from,to:queued.to,promotion:queued.promotion||'q'});
+ }
+ return projected;
+}
 function renderOnlineBoard(){
- const root=$('onlineBoard');if(!root||!onlineChess)return;root.classList.remove('piece-classic','piece-bold','piece-outline','piece-soft');root.classList.add('piece-'+pieceStyle);root.innerHTML='';const rows=onlineChess.board(),bottomWhite=onlineColor!=='b';
- for(let ri=0;ri<8;ri++)for(let ci=0;ci<8;ci++){const r=bottomWhite?ri:7-ri,c=bottomWhite?ci:7-ci,sq=String.fromCharCode(97+c)+(8-r),p=rows[r][c],el=document.createElement('button');el.type='button';el.dataset.square=sq;el.className='online-square '+((r+c)%2===0?'light':'dark');if(sq===onlineSelected)el.classList.add('selected');if($('legalmoves')?.checked&&onlineSelected&&onlineChess.moves({square:onlineSelected,verbose:true}).some(m=>m.to===sq))el.classList.add('legal');el.textContent=p?({w:{k:'♔',q:'♕',r:'♖',b:'♗',n:'♘',p:'♙'},b:{k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟'}}[p.color][p.type]):'';el.onpointerdown=e=>{if(e.pointerType!=='mouse'||e.button===0)window.__chessDragStart=sq;};el.onpointerup=()=>{if(window.__chessDragStart&&window.__chessDragStart!==sq){const from=window.__chessDragStart;window.__chessDragStart=null;window.__chessDragSuppress=Date.now()+450;onlineSquareClick(from);onlineSquareClick(sq);}};el.onclick=()=>{if(Date.now()<(window.__chessDragSuppress||0))return;onlineSquareClick(sq);};root.appendChild(el);}
+ const root=$('onlineBoard');if(!root||!onlineChess)return;root.classList.remove('piece-classic','piece-bold','piece-outline','piece-soft');root.classList.add('piece-'+pieceStyle);root.innerHTML='';
+ const preview=localStorage.getItem('chessforge_premove')==='1'&&pendingOnlinePremove.length?projectedOnlinePremoveBoard():onlineChess;
+ const rows=preview.board(),bottomWhite=onlineColor!=='b',marks=new Map();
+ pendingOnlinePremove.forEach((m,i)=>{marks.set(m.from,{kind:'source',distance:i+1});marks.set(m.to,{kind:'target',distance:i+1});});
+ for(let ri=0;ri<8;ri++)for(let ci=0;ci<8;ci++){const r=bottomWhite?ri:7-ri,c=bottomWhite?ci:7-ci,sq=String.fromCharCode(97+c)+(8-r),p=rows[r][c],el=document.createElement('button');el.type='button';el.dataset.square=sq;el.className='online-square '+((r+c)%2===0?'light':'dark');if(sq===onlineSelected)el.classList.add('selected');const mark=marks.get(sq);if(mark){el.classList.add('online-premove-'+mark.kind);el.style.setProperty('--online-premove-tint',(25+Math.min(1,mark.distance/8)*55)+'%');}if($('legalmoves')?.checked&&onlineSelected&&preview.moves({square:onlineSelected,verbose:true}).some(m=>m.to===sq))el.classList.add('legal');el.textContent=p?({w:{k:'♔',q:'♕',r:'♖',b:'♗',n:'♘',p:'♙'},b:{k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟'}}[p.color][p.type]):'';el.onpointerdown=e=>{if(e.pointerType!=='mouse'||e.button===0)window.__chessDragStart=sq;};el.onpointerup=()=>{if(window.__chessDragStart&&window.__chessDragStart!==sq){const from=window.__chessDragStart;window.__chessDragStart=null;window.__chessDragSuppress=Date.now()+450;onlineSquareClick(from);onlineSquareClick(sq);}};el.onclick=()=>{if(Date.now()<(window.__chessDragSuppress||0))return;onlineSquareClick(sq);};root.appendChild(el);}
 }
 function animateOnlineMove(from,to,pieceGlyph){
  const board=$('onlineBoard'),source=board.querySelector('[data-square="'+from+'"]'),target=board.querySelector('[data-square="'+to+'"]');
@@ -2021,20 +2038,21 @@ function animateOnlineMove(from,to,pieceGlyph){
  anim.onfinish=()=>{ghost.remove();target.style.color='';};
  anim.oncancel=()=>{ghost.remove();target.style.color='';};
 }
-let pendingOnlinePremove=null, onlinePremoveSending=false;
+let pendingOnlinePremove=[], onlinePremoveSending=false;
 async function onlineSquareClick(sq){
  if(!onlineChess||!onlineMatch||onlineMatch.status!=='active')return;
  const p=onlineChess.get(sq);
  if(onlineChess.turn()!==onlineColor){
   if(localStorage.getItem('chessforge_premove')!=='1')return;
+  const projected=projectedOnlinePremoveBoard(),projectedPiece=projected.get(sq);
   if(onlineSelected){
-   const from=onlineSelected,source=onlineChess.get(from);
-   if(source&&source.color===onlineColor&&(!p||p.color!==onlineColor)){
-    pendingOnlinePremove={from,to:sq};onlineSelected=null;renderOnlineBoard();
-    $('onlineStatus').textContent='Premove queued · waiting for your turn';return;
+   const from=onlineSelected,source=projected.get(from);
+   if(source&&source.color===onlineColor&&(!projectedPiece||projectedPiece.color!==onlineColor)){
+    const legal=projected.moves({square:from,verbose:true}).find(m=>m.to===sq);
+    if(legal){pendingOnlinePremove.push({from,to:sq,promotion:legal.flags.includes('p')?'q':undefined});onlineSelected=null;renderOnlineBoard();$('onlineStatus').textContent=pendingOnlinePremove.length+' premove'+(pendingOnlinePremove.length===1?'':'s')+' queued · waiting for your turn';return;}
    }
   }
-  onlineSelected=p&&p.color===onlineColor?sq:null;renderOnlineBoard();return;
+  onlineSelected=projectedPiece&&projectedPiece.color===onlineColor?sq:null;renderOnlineBoard();return;
  }
  if(onlineSelected){const opts=onlineChess.moves({square:onlineSelected,verbose:true}).filter(m=>m.to===sq);if(opts.length){
   const from=onlineSelected,promotion=opts.some(m=>m.flags.includes('p'))?'q':undefined;
@@ -2065,12 +2083,12 @@ document.addEventListener('fullscreenchange',()=>{
 });
 $('onlineFullscreen').onclick=toggleOnlineFullscreen;
 async function playPendingOnlinePremove(){
- if(onlinePremoveSending||!pendingOnlinePremove||!onlineChess||!onlineMatch||onlineMatch.status!=='active'||onlineChess.turn()!==onlineColor)return;
- const queued=pendingOnlinePremove;
+ if(onlinePremoveSending||!pendingOnlinePremove.length||!onlineChess||!onlineMatch||onlineMatch.status!=='active'||onlineChess.turn()!==onlineColor)return;
+ const queued=pendingOnlinePremove[0];
  const legal=onlineChess.moves({square:queued.from,verbose:true}).find(m=>m.to===queued.to);
- if(!legal){pendingOnlinePremove=null;$('onlineStatus').textContent='Premove cancelled: move is no longer legal. Your turn.';return;}
- pendingOnlinePremove=null;onlinePremoveSending=true;onlineSelected=queued.from;
- try{await onlineSquareClick(queued.to);}finally{onlinePremoveSending=false;}
+ if(!legal){pendingOnlinePremove=[];onlineSelected=null;renderOnlineBoard();$('onlineStatus').textContent='Premoves cancelled: the position changed and the queued move is no longer legal.';return;}
+ pendingOnlinePremove.shift();onlinePremoveSending=true;onlineSelected=queued.from;
+ try{await onlineSquareClick(queued.to);}finally{onlinePremoveSending=false;renderOnlineBoard();}
 }
 function updateOnlineMatch(m){
  const samePosition=!!(onlineMatch&&onlineMatch.id===m.id&&onlineMatch.fen===m.fen);
@@ -2079,8 +2097,8 @@ function updateOnlineMatch(m){
  const firstOpen=$('onlineGame').classList.contains('hidden');$('onlineGame').classList.remove('hidden');if(firstOpen||chatMatchId!==m.id)loadMatchChat().catch(e=>chatStatus(e.message,true));if(firstOpen&&m.status==='active')setOnlineFullscreen(true);if(m.status!=='waiting')$('roomShare').classList.add('hidden');$('onlineGameInfo').textContent=m.time_control+' · You are '+(onlineColor==='w'?'White':'Black');paintOnlineClocks();if(!samePosition)renderOnlineBoard();
  setOnlineFullscreen($('onlineGame').classList.contains('online-game-fullscreen')||m.status==='active');
  $('onlineStatus').textContent=m.status==='waiting'?'Waiting for an opponent…':m.status==='completed'?'Game over · '+(m.result||'Draw'):(onlineChess.turn()===onlineColor?'Your turn':'Opponent’s turn');
- if(m.status==='completed')pendingOnlinePremove=null;
- else if(pendingOnlinePremove&&onlineChess.turn()===onlineColor)queueMicrotask(()=>playPendingOnlinePremove());
+ if(m.status==='completed')pendingOnlinePremove=[];
+ else if(pendingOnlinePremove.length&&onlineChess.turn()===onlineColor)queueMicrotask(()=>playPendingOnlinePremove());
 }
 function watchMatch(id){
  if(onlineChannel)multiplayer.removeChannel(onlineChannel);if(onlinePoll)clearInterval(onlinePoll);
