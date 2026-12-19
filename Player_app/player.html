@@ -312,7 +312,7 @@ main:has(.play-screen:not(.hidden)){max-width:none;margin:0;padding:0}
         <label class="setting"><input type="checkbox" id="sound" checked> Sound effects</label>
         <label class="setting"><input type="checkbox" id="legalmoves" checked> Show legal moves</label>
         <label class="setting"><input type="checkbox" id="hidePuzzleEval"> Hide evaluation bar in puzzles</label>
-        <label class="setting"><input type="checkbox" id="expertUntimed"> Expert mode: untimed bot games</label>
+        <label class="setting"><input type="checkbox" id="expertMode"> Expert mode: hide clocks in timed bot matches</label>
         <label class="setting">Board <select id="boardtheme"><option value="classic">Classic</option><option value="forest">Forest</option><option value="midnight">Midnight</option><option value="wood">Wood</option></select></label>
         <label class="setting">Pieces <select id="piecestyle"><option value="classic">Classic</option><option value="bold">Bold</option><option value="outline">Outline</option><option value="soft">Soft</option></select></label>
       </div>
@@ -1586,8 +1586,8 @@ function loadSettings() {
   try {
     const bt = localStorage.getItem('chessforge_boardtheme'); if (bt) $('boardtheme').value = bt;
     const ps = localStorage.getItem('chessforge_piecestyle'); if (ps) { pieceStyle = ps; $('piecestyle').value = ps; }
-    for (const id of ['hints', 'auto', 'sound', 'legalmoves', 'hidePuzzleEval', 'expertUntimed']) {
-      const v = localStorage.getItem('chessforge_' + id);
+    for (const id of ['hints', 'auto', 'sound', 'legalmoves', 'hidePuzzleEval', 'expertMode']) {
+      const v = localStorage.getItem('chessforge_' + id) ?? (id === 'expertMode' ? localStorage.getItem('chessforge_expertUntimed') : null);
       if (v !== null) $(id).checked = v === '1';
     }
     applyPuzzleEvalVisibility();
@@ -1655,7 +1655,7 @@ $('cancelPromotion').onclick = () => {
 $('nextbtn').onclick = openNextPuzzle;
 $('boardtheme').onchange = () => { applyBoardTheme(); saveSetting('boardtheme', $('boardtheme').value); renderOnlineBoard(); window.ChessSamaModes?.refreshBoards?.(); };
 $('piecestyle').onchange = () => { pieceStyle = $('piecestyle').value; saveSetting('piecestyle', pieceStyle); renderBoard(); renderOnlineBoard(); window.ChessSamaModes?.refreshBoards?.(); };
-for (const id of ['hints', 'auto', 'sound', 'legalmoves', 'hidePuzzleEval', 'expertUntimed']) $(id).onchange = () => { saveSetting(id, $(id).checked ? '1' : '0'); if (id === 'hidePuzzleEval') applyPuzzleEvalVisibility(); if (id === 'legalmoves') { renderBoard(); renderOnlineBoard(); window.ChessSamaModes?.refreshBoards?.(); } };
+for (const id of ['hints', 'auto', 'sound', 'legalmoves', 'hidePuzzleEval', 'expertMode']) $(id).onchange = () => { saveSetting(id, $(id).checked ? '1' : '0'); if (id === 'hidePuzzleEval') applyPuzzleEvalVisibility(); if (id === 'legalmoves') { renderBoard(); renderOnlineBoard(); window.ChessSamaModes?.refreshBoards?.(); } };
 
 
 /* =====================================================================
