@@ -1896,7 +1896,20 @@ async function ensureChatProfile(){
  const valid=!!profile?.username&&/^[A-Za-z0-9_]{3,18}$/.test(profile.username);
  if(valid)$('chatUsername').value=profile.username;
  const accountBox=$('requiredPlayerAccount');
- if(accountBox){const unlocked=!user.is_anonymous&&valid;accountBox.classList.toggle('hidden',unlocked);if(unlocked)$('accountRequirementStatus').textContent='Signed in as '+profile.username+'. Account verified; online play is unlocked.';}
+ if(accountBox){
+  accountBox.classList.remove('hidden');
+  const authFields=accountBox.querySelector('.account-fields');
+  const usernameFields=accountBox.querySelector('.username-fields');
+  if(authFields)authFields.classList.toggle('hidden',!user.is_anonymous);
+  if(usernameFields)usernameFields.classList.toggle('hidden',valid);
+  if(!user.is_anonymous){
+   $('accountRequirementStatus').textContent=valid
+    ? '✓ Account ready — signed in as '+profile.username+'. Your username is saved and online matchmaking is unlocked.'
+    : 'Google account connected. Choose a player username below, then press Save username to finish setup.';
+  }else{
+   $('accountRequirementStatus').textContent='Link or sign in to a permanent account, then save your username.';
+  }
+ }
  return user;
 }
 async function saveChatUsername(){
@@ -1910,8 +1923,13 @@ async function saveChatUsername(){
  if(error){if(/duplicate|unique/i.test(error.message||''))throw Error('That username is already taken. Choose another one.');throw error;}
  const {data:verified,error:verifyError}=await multiplayer.from('chess_profiles').select('username').eq('user_id',user.id).maybeSingle();
  if(verifyError)throw verifyError;if(verified?.username!==username)throw Error('Username save could not be verified. Please try again.');
- setAccountStatus('Saved! Signed in as '+username+'. Online matchmaking is unlocked.');
- $('requiredPlayerAccount')?.classList.add('hidden');
+ const accountBox=$('requiredPlayerAccount');
+ if(accountBox){
+  accountBox.classList.remove('hidden');
+  accountBox.querySelector('.account-fields')?.classList.add('hidden');
+  accountBox.querySelector('.username-fields')?.classList.add('hidden');
+ }
+ setAccountStatus('✓ Account ready — signed in as '+username+'. Your username is saved and online matchmaking is unlocked.');
  $('chatMessages').textContent='Username saved as '+username+'.';
 }
 async function renderChatMessage(row){
