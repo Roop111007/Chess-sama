@@ -250,6 +250,7 @@ async function clickSquare(sq){
  if(game.turn()!==color){
   if(localStorage.getItem('chessforge_premove')==='0')return;
   const projected=new Chess(game.fen());
+  const initialFields=projected.fen().split(' ');initialFields[1]=color;projected.load(initialFields.join(' '));
   for(const q of (pendingPremove)){try{let f=projected.fen().split(' ');f[1]=color;projected.load(f.join(' '));if(!projected.move({from:q.from,to:q.to,promotion:'q'}))break;}catch(_){break;}}
   const pp=projected.get(sq);
   if(selected){const from=selected,source=projected.get(from);if(pp&&pp.color===color){selected=sq;render();return;}if(source&&source.color===color){const valid=projected.moves({square:from,verbose:true}).find(m=>m.to===sq);if(valid){pendingPremove.push({from,to:sq});selected=null;render();$('learnFeedback').textContent=pendingPremove.length+' premove(s) queued';return;}}}
