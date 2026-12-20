@@ -1573,7 +1573,7 @@ function openPuzzle(p, num) {
   }, 600);
 }
 
-let pendingPuzzlePremove = null;
+var pendingPuzzlePremove = null;
 function onSquareClick(sq) {
   if (!game || !currentPuzzle || puzzleSolved || wrongMove) return;
   const white = game.turn === 'w';
