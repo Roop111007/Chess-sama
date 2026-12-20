@@ -258,7 +258,7 @@ async function clickSquare(sq){
  if(selected){
   const m=game.moves({square:selected,verbose:true}).find(x=>x.to===sq);
   if(m){
-   const from=selected,before=game.fen(),moving=game.get(from);game.move({from,to:sq,promotion:m.flags.includes('p')?'q':undefined});
+   const from=selected,before=game.fen(),moving=game.get(from);let promotion;if(m.flags.includes('p')){promotion=await window.chooseChessPromotion?.();if(!promotion)return;}game.move({from,to:sq,...(promotion?{promotion}:{})});
    selected=null;animateBoardMove($('botBoard'),from,sq,glyph(moving),render);if($('learnMode')?.checked)await learnFeedback(before,game.fen());
    if(game.game_over()){finishBot();return;}
    enqueueTask({type:'bot',elo:+$('botElo').value,fen:game.fen(),generation:gameGeneration});return;
@@ -271,7 +271,7 @@ async function playPendingPremove(){
  if(!queued||!game||game.game_over()||game.turn()!==color)return;
  const move=game.moves({square:queued.from,verbose:true}).find(m=>m.to===queued.to);
  if(!move){pendingPremove=[];selected=null;render();$('learnFeedback').textContent='Premove queue cancelled: the position changed and the next move is no longer legal.';return;}
- const before=game.fen();game.move({from:queued.from,to:queued.to,promotion:move.flags.includes('p')?'q':undefined});
+ let promotion;if(move.flags.includes('p')){promotion=await window.chooseChessPromotion?.();if(!promotion){pendingPremove=[];selected=null;render();return;}}const before=game.fen();game.move({from:queued.from,to:queued.to,...(promotion?{promotion}:{})});
  selected=null;render();$('learnFeedback').textContent=pendingPremove.length+' premove(s) remaining';
  if($('learnMode')?.checked)await learnFeedback(before,game.fen());
  if(game.game_over()){void finishBot();return;}
