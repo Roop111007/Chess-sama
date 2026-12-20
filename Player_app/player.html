@@ -475,6 +475,11 @@ body.settings-screen-active{overflow:hidden}
   .play-screen .board-area { max-width:min(100%,calc(100dvh - 190px)); }
 }
 
+
+/* Reliable pointer-captured drag-and-drop on mouse, pen and touch. */
+#botBoard,#onlineBoard{touch-action:none;user-select:none;-webkit-user-select:none}
+#botBoard [data-square],#onlineBoard [data-square]{touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+#botBoard .drag-source,#onlineBoard .online-drag-source{filter:brightness(1.16);outline:3px solid #70c8ff;outline-offset:-3px;cursor:grabbing}
 </style>
 </head>
 <body>
@@ -1667,7 +1672,7 @@ function onSquareClick(sq) {
   if (!game || !currentPuzzle || puzzleSolved || wrongMove) return;
   const white = game.turn === 'w';
   if (waitingForOpponent) {
-    if (localStorage.getItem('chessforge_premove') !== '1') return;
+    if (localStorage.getItem('chessforge_premove') === '0') return;
     const playerWhite = !white;
     const piece = game.b[sq];
     if (selected >= 0) {
@@ -2241,11 +2246,11 @@ function projectedOnlinePremoveBoard(){
  return projected;
 }
 function renderOnlineBoard(){
- const root=$('onlineBoard');if(!root||!onlineChess)return;root.classList.remove('piece-classic','piece-bold','piece-outline','piece-soft');root.classList.add('piece-'+pieceStyle);root.innerHTML='';
- const preview=localStorage.getItem('chessforge_premove')==='1'&&pendingOnlinePremove.length?projectedOnlinePremoveBoard():onlineChess;
+ const root=$('onlineBoard');if(!root||!onlineChess)return;if(!root.__dragHandlers){root.__dragHandlers=true;root.addEventListener('pointerdown',e=>{const cell=e.target.closest('[data-square]');if(!cell||!root.contains(cell)||e.button!==0)return;root.__dragFrom=cell.dataset.square;try{root.setPointerCapture(e.pointerId);}catch(_){}cell.classList.add('online-drag-source');});root.addEventListener('pointerup',e=>{const from=root.__dragFrom;root.__dragFrom=null;root.querySelectorAll('.online-drag-source').forEach(n=>n.classList.remove('online-drag-source'));if(!from)return;const cell=document.elementFromPoint(e.clientX,e.clientY)?.closest?.('[data-square]');const to=cell&&root.contains(cell)?cell.dataset.square:null;if(to&&to!==from){window.__chessDragSuppress=Date.now()+500;onlineSquareClick(from);onlineSquareClick(to);}});const clear=()=>{root.__dragFrom=null;root.querySelectorAll('.online-drag-source').forEach(n=>n.classList.remove('online-drag-source'));};root.addEventListener('pointercancel',clear);root.addEventListener('lostpointercapture',clear);}root.classList.remove('piece-classic','piece-bold','piece-outline','piece-soft');root.classList.add('piece-'+pieceStyle);root.innerHTML='';
+ const preview=localStorage.getItem('chessforge_premove')!=='0'&&pendingOnlinePremove.length?projectedOnlinePremoveBoard():onlineChess;
  const rows=preview.board(),bottomWhite=onlineColor!=='b',marks=new Map();
  pendingOnlinePremove.forEach((m,i)=>{marks.set(m.from,{kind:'source',distance:i+1});marks.set(m.to,{kind:'target',distance:i+1});});$('cancelOnlinePremoves').disabled=!pendingOnlinePremove.length;
- for(let ri=0;ri<8;ri++)for(let ci=0;ci<8;ci++){const r=bottomWhite?ri:7-ri,c=bottomWhite?ci:7-ci,sq=String.fromCharCode(97+c)+(8-r),p=rows[r][c],el=document.createElement('button');el.type='button';el.dataset.square=sq;el.className='online-square '+((r+c)%2===0?'light':'dark');if(sq===onlineSelected)el.classList.add('selected');const mark=marks.get(sq);if(mark){el.classList.add('online-premove-'+mark.kind);el.style.setProperty('--online-premove-alpha',(0.30+Math.min(1,mark.distance/8)*0.52).toFixed(2));}if($('legalmoves')?.checked&&onlineSelected&&preview.moves({square:onlineSelected,verbose:true}).some(m=>m.to===sq))el.classList.add('legal');el.textContent=p?({w:{k:'♔',q:'♕',r:'♖',b:'♗',n:'♘',p:'♙'},b:{k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟'}}[p.color][p.type]):'';el.onpointerdown=e=>{if(e.pointerType!=='mouse'||e.button===0)window.__chessDragStart=sq;};el.onpointerup=()=>{if(window.__chessDragStart&&window.__chessDragStart!==sq){const from=window.__chessDragStart;window.__chessDragStart=null;window.__chessDragSuppress=Date.now()+450;onlineSquareClick(from);onlineSquareClick(sq);}};el.onclick=()=>{if(Date.now()<(window.__chessDragSuppress||0))return;onlineSquareClick(sq);};root.appendChild(el);}
+ for(let ri=0;ri<8;ri++)for(let ci=0;ci<8;ci++){const r=bottomWhite?ri:7-ri,c=bottomWhite?ci:7-ci,sq=String.fromCharCode(97+c)+(8-r),p=rows[r][c],el=document.createElement('button');el.type='button';el.dataset.square=sq;el.className='online-square '+((r+c)%2===0?'light':'dark');if(sq===onlineSelected)el.classList.add('selected');const mark=marks.get(sq);if(mark){el.classList.add('online-premove-'+mark.kind);el.style.setProperty('--online-premove-alpha',(0.30+Math.min(1,mark.distance/8)*0.52).toFixed(2));}if($('legalmoves')?.checked&&onlineSelected&&preview.moves({square:onlineSelected,verbose:true}).some(m=>m.to===sq))el.classList.add('legal');el.textContent=p?({w:{k:'♔',q:'♕',r:'♖',b:'♗',n:'♘',p:'♙'},b:{k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟'}}[p.color][p.type]):'';el.onclick=()=>{if(Date.now()<(window.__chessDragSuppress||0))return;onlineSquareClick(sq);};root.appendChild(el);}
 }
 function animateOnlineMove(from,to,pieceGlyph){
  const board=$('onlineBoard'),source=board.querySelector('[data-square="'+from+'"]'),target=board.querySelector('[data-square="'+to+'"]');
@@ -2255,7 +2260,7 @@ function animateOnlineMove(from,to,pieceGlyph){
  Object.assign(ghost.style,{position:'fixed',left:a.left+'px',top:a.top+'px',width:a.width+'px',height:a.height+'px',display:'flex',alignItems:'center',justifyContent:'center',fontSize:getComputedStyle(target).fontSize,lineHeight:'1',pointerEvents:'none',zIndex:'10001',color:getComputedStyle(target).color,textShadow:'0 1px 2px #0008'});
  document.body.appendChild(ghost);target.style.color='transparent';
  const dx=(b.left-a.left),dy=(b.top-a.top);
- const anim=ghost.animate([{transform:'translate(0,0) scale(1)'},{transform:'translate('+dx+'px,'+dy+'px) scale(1)'}],{duration:230,easing:'cubic-bezier(.2,.75,.25,1)'});
+ const anim=ghost.animate([{transform:'translate(0,0) scale(1)'},{transform:'translate('+dx+'px,'+dy+'px) scale(1)'}],{duration:320,easing:'cubic-bezier(.16,1,.3,1)'});
  anim.onfinish=()=>{ghost.remove();target.style.color='';};
  anim.oncancel=()=>{ghost.remove();target.style.color='';};
 }
@@ -2277,7 +2282,7 @@ async function onlineSquareClick(sq){
  if(!onlineChess||!onlineMatch||onlineMatch.status!=='active')return;
  const p=onlineChess.get(sq);
  if(onlineChess.turn()!==onlineColor){
-  if(localStorage.getItem('chessforge_premove')!=='1')return;
+  if(localStorage.getItem('chessforge_premove')==='0')return;
   const projected=projectedOnlinePremoveBoard(),projectedPiece=projected.get(sq);
   if(onlineSelected){
    const from=onlineSelected,source=projected.get(from);
