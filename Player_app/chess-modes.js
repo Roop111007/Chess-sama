@@ -209,16 +209,16 @@ function run(){
   try{
     if(runningTask.type==='bot'){
       const elo=+runningTask.elo||800;
-      const skill=Math.max(0,Math.min(20,Math.round((elo-200)/150)));
+      const skill=Math.max(0,Math.min(20,Math.round((elo-200)/100)));
       worker.postMessage('setoption name UCI_LimitStrength value true');
       worker.postMessage('setoption name UCI_Elo value '+Math.max(1320,Math.min(3190,elo)));
       worker.postMessage('setoption name Skill Level value '+skill);
       worker.postMessage('position fen '+runningTask.fen);
-      worker.postMessage('go movetime '+(elo<1000?500:elo<2000?750:1000));
+      worker.postMessage('go movetime '+Math.max(600,Math.min(2400,Math.round(500+elo*0.85))));
     }else{
       worker.postMessage('setoption name UCI_LimitStrength value false');
       worker.postMessage('position fen '+runningTask.fen);
-      worker.postMessage('go depth '+(runningTask.type==='hint'?13:runningTask.type==='review'?13:10));
+      worker.postMessage('go depth '+(runningTask.type==='hint'?11:runningTask.type==='review'?10:10));
     }
   }catch(err){
     if(runningTask.type==='bot')failEngine('Stockfish request failed: '+(err.message||err)+'. Using legal moves.',worker);
@@ -292,7 +292,7 @@ let botReviewPly=0;function showBotMove(ply){if(!game)return;const h=game.histor
 function returnLiveBoard(){if(!game)return;botReviewPly=game.history().length;drawBoard($('botBoard'),game,selected,color==='w',clickSquare);$('botTurn').textContent=game.game_over()?'Game finished':game.turn()===color?'Your turn':(window.__botName||'Bot')+' is thinking…';$('botMoveDrawer').classList.add('hidden');$('botShowMoves').disabled=botReviewPly===0;$('botReturnLive').disabled=true;}
 function hintBot(){if(!game||busy||game.turn()!==color)return;$('learnFeedback').textContent='Finding a strong move…';enqueueTask({type:'hint',fen:game.fen(),generation:gameGeneration});}
 function syncBotEvalBar(){const enabled=!!$('learnMode')?.checked;const bar=$('botEvalBar');const area=$('botBoard')?.parentElement;if(bar)bar.style.display=enabled?'':'none';if(area)area.style.gridTemplateColumns=enabled?'22px minmax(0,1fr)':'minmax(0,1fr)';}
-function updateEvalBar(id,score,loss){const bar=$(id);if(!bar)return;const raw=Number(score)||0,mate=Math.abs(raw)>=9999,cp=Math.max(-800,Math.min(800,raw));const fill=bar.querySelector('.fill');const label=bar.querySelector('.score');if(fill)fill.style.height=Math.max(8,Math.min(92,50+cp/16))+'%';if(label)label.textContent=mate?(raw>0?'M':'-M')+(Math.abs(raw)-9999||1):(cp>0?'+':'')+(cp/100).toFixed(2);const lossNode=$(id+'Loss');if(lossNode)lossNode.textContent=loss==null?'':loss.toFixed(2)+' pawn loss';}
+function updateEvalBar(id,score,loss){const bar=$(id);if(!bar)return;const raw=Number(score)||0,mate=Math.abs(raw)>=9999,cp=mate?Math.sign(raw)*2000:raw;const fill=bar.querySelector('.fill');const label=bar.querySelector('.score');const normalized=50+46*Math.tanh(cp/450);if(fill)fill.style.height=Math.max(4,Math.min(96,normalized))+'%';if(label)label.textContent=mate?(raw>0?'M':'-M')+Math.max(1,Math.abs(Math.round(Math.abs(raw)-9999))):(raw>0?'+':'')+(raw/100).toFixed(2);const lossNode=$(id+'Loss');if(lossNode)lossNode.textContent=loss==null?'':loss.toFixed(2)+' pawn loss';}
  async function learnFeedback(before,after){const box=$('learnFeedback');box.className='status learn-result is-thinking';box.textContent='Analysing your move with Stockfish…';try{const a=await evaluate(before),b=await evaluate(after);const loss=Math.max(0,color==='w'?a-b:b-a),gain=Math.max(0,color==='w'?b-a:a-b);updateEvalBar('botEvalBar',b,loss/100);let label,cls;if(gain>=120){label='Genius';cls='genius';}else if(gain>=50){label='Brilliant';cls='brilliant';}else if(loss<=5){label='Best';cls='best';}else if(loss<=18){label='Excellent';cls='excellent';}else if(loss<=55){label='Good';cls='good';}else if(loss<=140){label='Inaccuracy';cls='inaccuracy';}else{label='Blunder';cls='blunder';}box.className='status learn-result '+cls;box.textContent=label+' · '+(loss/100).toFixed(2)+' pawn estimated loss'+(gain>=100?' · evaluation improved by '+(gain/100).toFixed(2)+' pawns':'')+'.';}catch(e){box.className='status learn-result';box.textContent='Move played; engine analysis unavailable.';}}
 function botName(elo){const names={200:'Pip',400:'Sprout',600:'Rook',800:'Knight',1000:'Bishop',1200:'Castle',1400:'Queen',1600:'Duke',1800:'Champion',2000:'Master',2200:'Grandmaster',2400:'Titan',2600:'Oracle',2800:'Deep Blue',3000:'Alpha',3200:'Atlas'};return (names[elo]||'Stockfish')+' · '+elo+' Elo';}
 function showPostGame(){
@@ -359,6 +359,7 @@ function openReviewPanel(){
  panel.style.cssText='position:fixed;inset:0;z-index:10020;width:100%;height:100dvh;max-height:100dvh;overflow-y:auto;overflow-x:hidden;box-sizing:border-box;margin:0;border-radius:0;padding:max(14px,env(safe-area-inset-top)) 14px max(18px,env(safe-area-inset-bottom));';
 }
 function restoreReviewPanel(){
+ reviewRunId++;
  const panel=$('reviewPanel');if(!panel)return;
  panel.classList.add('hidden');panel.style.cssText='';
  if(reviewOriginalParent&&panel.parentElement!==reviewOriginalParent){
@@ -367,6 +368,7 @@ function restoreReviewPanel(){
  }
 }
 async function review(row){
+ const runId=++reviewRunId;
  reviewGame=row;
  ['historyPanel','ratingPanel','botGamePanel','botSetup','onlineGame'].forEach(id=>$(id)?.classList.add('hidden'));
  openReviewPanel();
@@ -386,6 +388,7 @@ async function review(row){
   const positions=[];
   for(let i=0;i<fens.length;i++){
    positions.push(await analysePosition(fens[i]));
+   if(runId!==reviewRunId)return;
    $('reviewSummary').textContent='Game review · analysing position '+(i+1)+' of '+fens.length+'…';
   }
   out=[];
@@ -398,16 +401,18 @@ async function review(row){
    const bestSan=continuation[0]||'Unavailable';
    out.push({san:moves[i],loss,label,actor,ply:i,score:after.score,bestmove:bestSan,continuation});
   }
-  try{const db=await supa();if(row.id)await db.from('chess_game_history').update({analysis:{moves:out,engine:'Stockfish',depth:11}}).eq('id',row.id);}catch(e){console.warn('Could not cache analysis',e);}
+  if(runId!==reviewRunId)return;
+  try{const db=await supa();if(runId===reviewRunId&&row.id)await db.from('chess_game_history').update({analysis:{moves:out,engine:'Stockfish',depth:10}}).eq('id',row.id);}catch(e){console.warn('Could not cache analysis',e);}
+  if(runId!==reviewRunId)return;
   reviewRows=out;paint();
   const counts={};out.forEach(x=>counts[x.label]=(counts[x.label]||0)+1);
   $('reviewSummary').textContent=out.length+' moves analysed · '+(counts.Blunder||0)+' blunders · '+(counts.Mistake||0)+' mistakes · '+(counts.Inaccuracy||0)+' inaccuracies';
   showPly(row,0,out[0]);
   $('reviewPrev').onclick=()=>showPly(row,reviewIndex-1,out[reviewIndex-1]);
   $('reviewNext').onclick=()=>showPly(row,reviewIndex+1,out[reviewIndex+1]);
- }catch(e){$('reviewSummary').textContent='Game review opened, but engine analysis failed: '+e.message;console.error(e);}
+ }catch(e){if(runId!==reviewRunId)return;$('reviewSummary').textContent='Game review opened, but engine analysis failed: '+e.message;console.error(e);}
 }
-let reviewIndex=0,reviewRows=[];
+let reviewIndex=0,reviewRows=[],reviewRunId=0;
 function showPly(row,i,x){
  reviewIndex=Math.max(0,Math.min(i,reviewRows.length-1));const g=new Chess();for(let j=0;j<reviewIndex;j++)g.move(row.moves[j]);const beforeFen=g.fen();g.move(row.moves[reviewIndex]);const board=$('reviewBoard');drawBoard(board,g,null,true,()=>{});
  const played=new Chess(beforeFen);const playedMove=played.move(row.moves[reviewIndex]);if(playedMove){board.querySelector('[data-square="'+playedMove.from+'"]')?.classList.add('review-'+String(x.label||'analysing').toLowerCase());board.querySelector('[data-square="'+playedMove.to+'"]')?.classList.add('review-'+String(x.label||'analysing').toLowerCase());}
