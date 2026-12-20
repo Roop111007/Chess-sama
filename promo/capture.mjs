@@ -75,3 +75,5 @@ const files = fs.readdirSync(outDir).filter(f => f.endsWith('.webm'));
 if (!files.length) throw new Error('Playwright did not produce a screen recording.');
 fs.renameSync(path.join(outDir, files[0]), path.join(outDir, 'chess-sama-live-capture.webm'));
 console.log('Recorded live website UI.');
+
+// Trigger capture workflow after adding the workflow definition.
