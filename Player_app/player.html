@@ -1903,7 +1903,7 @@ async function ensureChatProfile(){
   const authFields=accountBox.querySelector('.account-fields');
   const usernameFields=accountBox.querySelector('.username-fields');
   if(authFields)authFields.classList.toggle('hidden',!user.is_anonymous);
-  if(usernameFields)usernameFields.classList.toggle('hidden',valid);
+  if(usernameFields)usernameFields.classList.toggle('hidden',user.is_anonymous||valid);
   if(!user.is_anonymous){
    $('accountRequirementStatus').textContent=valid
     ? '✓ Account ready — signed in as '+profile.username+'. Your username is saved and online matchmaking is unlocked.'
@@ -2167,7 +2167,7 @@ function animateOnlineMove(from,to,pieceGlyph){
  Object.assign(ghost.style,{position:'fixed',left:a.left+'px',top:a.top+'px',width:a.width+'px',height:a.height+'px',display:'flex',alignItems:'center',justifyContent:'center',fontSize:getComputedStyle(target).fontSize,lineHeight:'1',pointerEvents:'none',zIndex:'10001',color:getComputedStyle(target).color,textShadow:'0 1px 2px #0008'});
  document.body.appendChild(ghost);target.style.color='transparent';
  const dx=(b.left-a.left),dy=(b.top-a.top);
- const anim=ghost.animate([{transform:'translate(0,0) scale(1)'},{transform:'translate('+dx+'px,'+dy+'px) scale(1)'}],{duration:170,easing:'cubic-bezier(.2,.75,.25,1)'});
+ const anim=ghost.animate([{transform:'translate(0,0) scale(1)'},{transform:'translate('+dx+'px,'+dy+'px) scale(1)'}],{duration:230,easing:'cubic-bezier(.2,.75,.25,1)'});
  anim.onfinish=()=>{ghost.remove();target.style.color='';};
  anim.oncancel=()=>{ghost.remove();target.style.color='';};
 }
