@@ -2271,6 +2271,7 @@ function paintOnlineClocks(){
 if(!onlineClockTicker)onlineClockTicker=setInterval(paintOnlineClocks,200);
 function projectedOnlinePremoveBoard(){
  const projected=new Chess();projected.load(onlineChess.fen());
+ const initialFields=projected.fen().split(' ');initialFields[1]=onlineColor;projected.load(initialFields.join(' '));
  for(const queued of pendingOnlinePremove){
   const fields=projected.fen().split(' ');fields[1]=onlineColor;projected.load(fields.join(' '));
   const legal=projected.moves({square:queued.from,verbose:true}).find(m=>m.to===queued.to);
