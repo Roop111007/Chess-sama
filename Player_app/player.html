@@ -78,7 +78,7 @@ select{padding:9px}
 .board{
   display:grid;grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:repeat(8,minmax(0,1fr));
   width:100%;aspect-ratio:1/1;border-radius:8px;overflow:hidden;user-select:none;-webkit-user-select:none;
-  touch-action:manipulation;container-type:inline-size;background:#17263b
+  touch-action:none;container-type:inline-size;background:#17263b
 }
 .sq{
   display:flex;align-items:center;justify-content:center;min-width:0;min-height:0;position:relative;cursor:pointer;
@@ -1491,6 +1491,30 @@ let lastAnimatedMoveKey = '';
 
 function renderBoard() {
   const board = $('board');
+  if (!board.__dragReady) {
+    board.__dragReady = true;
+    board.addEventListener('pointerdown', ev => {
+      const cell = ev.target.closest('.sq');
+      if (!cell || !board.contains(cell) || (ev.pointerType === 'mouse' && ev.button !== 0)) return;
+      puzzleDragStart = flipped ? 63 - Number(cell.dataset.boardIndex) : Number(cell.dataset.boardIndex);
+      try { board.setPointerCapture(ev.pointerId); } catch (_) {}
+      ev.preventDefault();
+    });
+    board.addEventListener('pointerup', ev => {
+      const from = puzzleDragStart; puzzleDragStart = null;
+      if (from == null) return;
+      const cell = document.elementFromPoint(ev.clientX, ev.clientY)?.closest?.('.sq');
+      if (!cell || !board.contains(cell)) return;
+      const to = flipped ? 63 - Number(cell.dataset.boardIndex) : Number(cell.dataset.boardIndex);
+      if (from !== to) {
+        ev.preventDefault(); suppressBoardClickUntil = Date.now() + 500;
+        onSquareClick(from); onSquareClick(to);
+      }
+    });
+    const clearDrag = () => { puzzleDragStart = null; };
+    board.addEventListener('pointercancel', clearDrag);
+    board.addEventListener('lostpointercapture', clearDrag);
+  }
   board.classList.remove('piece-classic', 'piece-bold', 'piece-outline', 'piece-soft');
   board.classList.add('piece-' + pieceStyle);
 
@@ -1515,24 +1539,8 @@ function renderBoard() {
       markerNode.className = 'wrong-marker';
       markerNode.textContent = '×';
       markerNode.setAttribute('aria-label', 'Incorrect move');
+      sq.dataset.boardIndex = String(i);
       sq.append(pieceNode, rankNode, fileNode, markerNode);
-      // Handle touch on pointerdown so the board responds immediately,
-      // rather than waiting for the browser's synthesized click event.
-      sq.onpointerdown = ev => {
-        if (ev.pointerType === 'mouse' && ev.button !== 0) return;
-        puzzleDragStart = flipped ? 63 - i : i;
-      };
-      sq.onpointerup = ev => {
-        if (puzzleDragStart == null) return;
-        const from = puzzleDragStart, to = flipped ? 63 - i : i;
-        puzzleDragStart = null;
-        if (from !== to) {
-          ev.preventDefault();
-          suppressBoardClickUntil = Date.now() + 450;
-          onSquareClick(from);
-          onSquareClick(to);
-        }
-      };
       sq.onclick = () => {
         if (Date.now() < suppressBoardClickUntil) return;
         onSquareClick(flipped ? 63 - i : i);
