@@ -1,0 +1,46 @@
+name: Capture Chess-sama promotional video
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'promo/capture.mjs'
+      - '.github/workflows/capture-chess-sama-promo.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install browser and recorder
+        run: |
+          npm init -y
+          npm install playwright
+          npx playwright install --with-deps chromium
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+      - name: Record the live Chess-sama website
+        run: node promo/capture.mjs
+      - name: Convert recording to YouTube Shorts MP4
+        run: |
+          ffmpeg -y -i promo-output/chess-sama-live-capture.webm \
+            -vf "scale=720:1280:force_original_aspect_ratio=increase,crop=720:1280,setsar=1,fps=30,format=yuv420p" \
+            -c:v libx264 -preset medium -crf 21 -movflags +faststart \
+            -an promo-output/Chess-sama-actual-app-20s.mp4
+      - name: Upload finished video
+        uses: actions/upload-artifact@v4
+        with:
+          name: chess-sama-actual-app-promo
+          path: promo-output/Chess-sama-actual-app-20s.mp4
+          if-no-files-found: error
+          retention-days: 30
