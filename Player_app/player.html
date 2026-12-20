@@ -2314,7 +2314,7 @@ async function onlineSquareClick(sq){
    const from=onlineSelected,source=projected.get(from);
    if(source&&source.color===onlineColor&&(!projectedPiece||projectedPiece.color!==onlineColor)){
     const legal=projected.moves({square:from,verbose:true}).find(m=>m.to===sq);
-    if(legal){pendingOnlinePremove.push({from,to:sq,promotion:legal.flags.includes('p')?'q':undefined});onlineSelected=null;renderOnlineBoard();$('onlineStatus').textContent=pendingOnlinePremove.length+' premove'+(pendingOnlinePremove.length===1?'':'s')+' queued · waiting for your turn';return;}
+    if(legal){pendingOnlinePremove.push({from,to:sq,promotion:undefined});onlineSelected=null;renderOnlineBoard();$('onlineStatus').textContent=pendingOnlinePremove.length+' premove'+(pendingOnlinePremove.length===1?'':'s')+' queued · waiting for your turn';return;}
    }
   }
   onlineSelected=projectedPiece&&projectedPiece.color===onlineColor?sq:null;renderOnlineBoard();return;
