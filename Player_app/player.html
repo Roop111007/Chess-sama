@@ -149,6 +149,7 @@ body:has(.play-screen:not(.hidden)) .app-header{display:none}
 .continue-button{width:100%;min-height:58px;font-size:19px}.home-hero #resumeinfo,.home-hero #packstatus{text-align:center;margin:0}
 .progress-panel{margin:0}.difficulty-panel{margin-top:auto;padding:4px 0 16px}.difficulty-panel h2{margin:0 0 12px}.choose-button{width:100%;min-height:56px;font-weight:800;font-size:18px}.home-hero #resumeinfo,.home-hero #packstatus{display:none}
 .levelgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:0}.level{min-height:76px;padding:14px}
+.apk-download-wrap{margin:0 0 16px;text-align:center}.apk-download{display:block;width:100%;max-width:600px;margin:0 auto;padding:15px 18px;border-radius:12px;background:var(--accent);color:#092019;text-decoration:none;font-weight:850;text-align:center;border:0}.apk-download:active{transform:scale(.985)}.apk-download-wrap p{margin:6px 0 0}
 .settings-panel{margin-top:0}.settings-panel .row{align-items:flex-start;flex-direction:column}
 .play-screen{width:100%;max-width:none;min-height:100dvh;margin:0;padding:10px 12px 18px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:10px}
 main:has(.play-screen:not(.hidden)){max-width:none;margin:0;padding:0}
@@ -423,6 +424,7 @@ body.settings-screen-active{overflow:hidden}
       </div>
     </div>
     <div class="difficulty-panel"><button id="chooseDifficulty" class="choose-button">Choose difficulty</button><div class="levelgrid hidden" id="levelgrid"></div></div>
+    <div class="apk-download-wrap"><a class="apk-download" id="chess-sama-apk-download" href="https://github.com/Roop111007/Chess-sama/releases/download/v1.0/Chess-sama.apk" download>⬇ Download Chess-sama Android App</a><p class="small muted">Android APK · Version 1.0</p></div>
     <div id="settingsPanel" class="panel settings-panel hidden">
       <div class="bar"><h2>Settings</h2><button id="closeSettings" class="ghost" aria-label="Close settings">✕</button></div>
       <div class="row">
