@@ -2320,7 +2320,7 @@ async function onlineSquareClick(sq){
   onlineSelected=projectedPiece&&projectedPiece.color===onlineColor?sq:null;renderOnlineBoard();return;
  }
  if(onlineSelected){const opts=onlineChess.moves({square:onlineSelected,verbose:true}).filter(m=>m.to===sq);if(opts.length){
-  const from=onlineSelected,promotion=opts.some(m=>m.flags.includes('p'))?'q':undefined;
+  const from=onlineSelected;let promotion;if(opts.some(m=>m.flags.includes('p'))){promotion=await window.chooseChessPromotion?.();if(!promotion)return;}
   const movingPiece=onlineChess.get(from);const glyph=movingPiece?({w:{k:'♔',q:'♕',r:'♖',b:'♗',n:'♘',p:'♙'},b:{k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟'}}[movingPiece.color][movingPiece.type]):'';
   const optimistic=onlineChess.move({from,to:sq,...(promotion?{promotion}:{})});
   if(!optimistic)return;onlineSelected=null;renderOnlineBoard();animateOnlineMove(from,sq,glyph);$('onlineStatus').textContent='Move sent…';
