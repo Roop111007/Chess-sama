@@ -1710,6 +1710,32 @@ function onSquareClick(sq) {
   }
 }
 
+// Shared promotion chooser for bot and online games. Returns q/r/b/n or null.
+window.chooseChessPromotion = function() {
+  return new Promise(resolve => {
+    const overlay=document.createElement('div');
+    Object.assign(overlay.style,{position:'fixed',inset:'0',zIndex:'20000',display:'flex',alignItems:'center',justifyContent:'center',padding:'18px',background:'#020817dd'});
+    const card=document.createElement('div');
+    Object.assign(card.style,{width:'min(100%,380px)',padding:'22px',borderRadius:'18px',background:'#17263b',border:'1px solid #ffffff35',color:'#eef3fb',textAlign:'center',boxShadow:'0 20px 70px #000b'});
+    const title=document.createElement('h2');title.textContent='Promote pawn';title.style.margin='0 0 6px';
+    const desc=document.createElement('p');desc.textContent='Choose the piece you want.';desc.style.margin='0 0 16px';
+    const choices=document.createElement('div');
+    Object.assign(choices.style,{display:'grid',gridTemplateColumns:'repeat(4,minmax(0,1fr))',gap:'8px'});
+    let done=false;
+    const finish=value=>{if(done)return;done=true;overlay.remove();resolve(value);};
+    for(const [code,name,glyph] of [['q','Queen','♛'],['r','Rook','♜'],['b','Bishop','♝'],['n','Knight','♞']]){
+      const button=document.createElement('button');button.type='button';button.textContent=glyph+'\n'+name;
+      Object.assign(button.style,{whiteSpace:'pre-line',padding:'12px 4px',fontSize:'16px',borderRadius:'10px',border:'1px solid #ffffff35',background:'#24364f',color:'#fff',cursor:'pointer'});
+      button.onclick=()=>finish(code);choices.appendChild(button);
+    }
+    const cancel=document.createElement('button');cancel.type='button';cancel.textContent='Cancel move';
+    Object.assign(cancel.style,{marginTop:'12px',width:'100%',padding:'10px',borderRadius:'10px',border:'1px solid #ffffff35',background:'transparent',color:'#eef3fb'});
+    cancel.onclick=()=>finish(null);
+    card.append(title,desc,choices,cancel);overlay.appendChild(card);overlay.addEventListener('click',e=>{if(e.target===overlay)finish(null);});
+    document.body.appendChild(overlay);
+  });
+};
+
 let pendingPromotionMoves = null;
 
 function showPromotionPicker(cands) {
