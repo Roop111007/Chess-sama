@@ -2545,3 +2545,48 @@ init();
 </script>
 </body>
 </html>
+
+
+/* Desktop bot board visibility fix: give the board area a definite square
+   footprint so CSS Grid cannot collapse the board row to zero height. */
+@media screen and (min-width: 1000px) and (pointer: fine) {
+  #botGamePanel.bot-game-fullscreen .bot-board-area {
+    display: grid !important;
+    position: absolute !important;
+    left: 3vw !important;
+    top: 53% !important;
+    transform: translateY(-50%) !important;
+    width: min(62vw, calc(100dvh - 145px), 850px) !important;
+    height: min(62vw, calc(100dvh - 145px), 850px) !important;
+    max-width: none !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    grid-template-columns: 24px minmax(0, 1fr) !important;
+    grid-template-rows: minmax(0, 1fr) !important;
+    align-items: stretch !important;
+    gap: 10px !important;
+    margin: 0 !important;
+  }
+  #botGamePanel.bot-game-fullscreen #botEvalBar {
+    display: block !important;
+    width: 24px !important;
+    height: 100% !important;
+    min-height: 0 !important;
+  }
+  #botGamePanel.bot-game-fullscreen #botBoard {
+    display: grid !important;
+    width: 100% !important;
+    height: 100% !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    max-width: none !important;
+    aspect-ratio: 1 / 1 !important;
+    grid-template-columns: repeat(8, minmax(0, 1fr)) !important;
+    grid-template-rows: repeat(8, minmax(0, 1fr)) !important;
+    margin: 0 !important;
+  }
+  #botGamePanel.bot-game-fullscreen #botBoard .online-square {
+    min-width: 0 !important;
+    min-height: 0 !important;
+  }
+}
