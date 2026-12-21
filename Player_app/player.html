@@ -595,6 +595,27 @@ body.settings-screen-active{overflow:hidden}
     min-height: 0 !important;
   }
 }
+
+/* Final, single-screen desktop puzzle workspace. */
+@media screen and (min-width:1000px) and (pointer:fine){
+ main:has(.play-screen:not(.hidden)){max-width:none!important;width:100vw!important;height:100dvh!important;margin:0!important;padding:0!important;overflow:hidden!important}
+ .play-screen:not(.hidden){display:grid!important;grid-template-columns:minmax(0,min(68vh,calc(100dvh - 150px),760px)) minmax(320px,min(34vw,430px))!important;grid-template-rows:auto auto minmax(0,1fr) auto auto!important;align-items:center!important;justify-content:center!important;column-gap:clamp(24px,3vw,42px)!important;row-gap:10px!important;width:100vw!important;height:100dvh!important;min-height:0!important;max-width:none!important;margin:0!important;padding:14px 24px!important;overflow:hidden!important;box-sizing:border-box!important}
+ .play-screen:not(.hidden)>.play-top{grid-column:1/-1!important;grid-row:1!important;max-width:none!important}
+ .play-screen:not(.hidden)>.play-homebar{grid-column:1/-1!important;grid-row:2!important;max-width:none!important}
+ .play-screen:not(.hidden)>.boardwrap{display:contents!important}
+ .play-screen:not(.hidden) .board-area{grid-column:1!important;grid-row:3/6!important;display:grid!important;grid-template-columns:24px minmax(0,1fr)!important;gap:8px!important;width:min(100%,calc(100dvh - 150px))!important;max-width:none!important;max-height:calc(100dvh - 150px)!important;margin:0 auto!important;align-self:center!important}
+ .play-screen:not(.hidden) .board{width:100%!important;height:auto!important;max-width:none!important;max-height:calc(100dvh - 150px)!important;aspect-ratio:1!important}
+ .play-screen:not(.hidden) .evalbar{width:24px!important}
+ .play-screen:not(.hidden) .play-task{grid-column:2!important;grid-row:3!important;width:100%!important;max-width:none!important;min-height:0!important;margin:0!important;padding:clamp(14px,2vh,24px)!important;font-size:clamp(17px,1.7vw,21px)!important}
+ .play-screen:not(.hidden) .play-controls{grid-column:2!important;grid-row:4!important;width:100%!important;max-width:none!important;margin:0!important;display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:9px!important}
+ .play-screen:not(.hidden) .play-controls button{min-width:0!important;min-height:48px!important;padding:8px!important}
+ .play-screen:not(.hidden) .play-status{grid-column:2!important;grid-row:5!important;width:100%!important;max-width:none!important;margin:0!important}
+ .play-screen:not(.hidden)>.play-progress{grid-column:2!important;grid-row:6!important;width:100%!important;max-width:none!important;margin:0!important;padding:10px 12px!important;align-self:start!important}
+ .play-screen:not(.hidden) .play-progress-head{margin-bottom:6px!important}
+ .play-screen:not(.hidden) .play-progress-grid{gap:5px!important}
+ .play-screen:not(.hidden) .play-progress-item{padding:7px 3px!important}
+ .play-screen:not(.hidden) .engine-line{display:none!important}
+}
 </style>
 </head>
 <body>
