@@ -1612,8 +1612,9 @@ function renderBoard() {
       const cell = ev.target.closest('.sq');
       if (!cell || !board.contains(cell) || (ev.pointerType === 'mouse' && ev.button !== 0)) return;
       puzzleDragStart = flipped ? 63 - Number(cell.dataset.boardIndex) : Number(cell.dataset.boardIndex);
-      try { board.setPointerCapture(ev.pointerId); } catch (_) {}
-      ev.preventDefault();
+      // Keep native click events enabled for tap/click-to-move.
+      // Drag moves are still handled by pointerup below.
+
     });
     board.addEventListener('pointerup', ev => {
       const from = puzzleDragStart; puzzleDragStart = null;
