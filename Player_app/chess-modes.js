@@ -257,7 +257,7 @@ function applyDesktopBotBoardLayout(){
  }
  const vw=window.innerWidth,vh=window.innerHeight;
  const size=Math.max(300,Math.floor(Math.min(vw*.62-36,vh-150,820)));
- const rightLeft=Math.max(66,Math.min(70,Math.round((size+70)/vw*100)));
+ const rightLeft=Math.max(52,Math.min(76,Math.ceil((vw*.03+size+54)/vw*100)));
  const rightWidth=100-rightLeft-4;
  const set=(node,css)=>{if(node)node.style.cssText=css;};
  panel.style.cssText='position:fixed!important;inset:0!important;z-index:10000!important;display:block!important;width:100vw!important;height:100dvh!important;max-width:none!important;margin:0!important;padding:0!important;overflow:hidden!important;box-sizing:border-box!important;';
