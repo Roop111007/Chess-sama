@@ -251,26 +251,24 @@ function applyDesktopBotBoardLayout(){
   board.style.cssText='width:min(calc(100vw - 42px),calc(100dvh - 330px),560px);aspect-ratio:1;margin:auto;';
   return;
  }
- const size=Math.max(300,Math.floor(Math.min(window.innerHeight-150,window.innerWidth*.56,760)));
+ const size=Math.max(320,Math.floor(Math.min(window.innerHeight-125,window.innerWidth*.60,820)));
  panel.style.setProperty('display','grid','important');
- panel.style.setProperty('grid-template-columns','minmax(0,1fr) minmax(250px,30vw)','important');
- panel.style.setProperty('grid-template-rows','repeat(10,auto)','important');
+ panel.style.setProperty('grid-template-columns','minmax(0,1fr) minmax(270px,32vw)','important');
+ panel.style.setProperty('grid-template-rows','auto auto minmax(0,1fr) auto auto auto auto auto auto auto','important');
  panel.style.setProperty('align-content','center','important');
  panel.style.setProperty('align-items','center','important');
  panel.style.setProperty('column-gap','clamp(18px,3vw,42px)','important');
- panel.style.setProperty('row-gap','8px','important');
+ panel.style.setProperty('row-gap','7px','important');
  panel.style.setProperty('overflow','auto','important');
- panel.style.setProperty('padding','14px 24px','important');
- area.style.cssText='display:grid;position:relative;grid-column:1;grid-row:3;grid-template-columns:24px '+size+'px;grid-template-rows:'+size+'px;gap:10px;width:'+(size+34)+'px;height:'+size+'px;max-width:none;margin:auto;align-items:stretch;';
- bar.style.cssText+=';width:24px;height:'+size+'px;grid-column:1;grid-row:1;';
- board.style.cssText+=';display:grid;grid-column:2;grid-row:1;width:'+size+'px;height:'+size+'px;max-width:none;max-height:none;aspect-ratio:1;margin:0;grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:repeat(8,minmax(0,1fr));';
+ panel.style.setProperty('padding','12px 24px','important');
+ area.style.cssText='display:grid;position:relative;grid-column:1;grid-row:3/7;grid-template-columns:24px '+size+'px;grid-template-rows:'+size+'px;gap:10px;width:'+(size+34)+'px;height:'+size+'px;max-width:none;margin:auto;align-items:stretch;';
+ if(bar)bar.style.cssText='width:24px;height:'+size+'px;grid-column:1;grid-row:1;';
+ board.style.cssText='display:grid;grid-column:2;grid-row:1;width:'+size+'px;height:'+size+'px;max-width:none;max-height:none;aspect-ratio:1;margin:0;grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:repeat(8,minmax(0,1fr));';
  const place=(selector,row)=>{const node=panel.querySelector(selector);if(node){node.style.setProperty('grid-column','2','important');node.style.setProperty('grid-row',String(row),'important');node.style.setProperty('width','100%','important');node.style.setProperty('max-width','none','important');node.style.setProperty('justify-self','stretch','important');}};
- place('.bot-arrows',3);place('.bot-actions',4);place('#botClock',5);place('#learnFeedback',6);place('#botPostGame',8);place('#botRatingResult',9);place('#botStatus',10);
- const exit=panel.querySelector(':scope > button:last-child');if(exit){exit.style.setProperty('grid-column','2','important');exit.style.setProperty('grid-row','7','important');exit.style.setProperty('justify-self','stretch','important');exit.style.setProperty('width','100%','important');}
+ place('.bot-arrows',3);place('.bot-actions',4);place('#botClock',5);place('#learnFeedback',6);
+ const exit=panel.querySelector(':scope > button:last-child');if(exit){exit.style.setProperty('grid-column','2','important');exit.style.setProperty('grid-row','7','important');exit.style.setProperty('justify-self','stretch','important');exit.style.setProperty('width','100%','important');exit.style.setProperty('min-height','42px','important');}
  const moves=$('botMoves');if(moves){moves.style.setProperty('grid-column','2','important');moves.style.setProperty('grid-row','2','important');}
- const actions=panel.querySelector('.bot-actions');if(actions){actions.style.setProperty('display','grid','important');actions.style.setProperty('grid-template-columns','repeat(2,minmax(0,1fr))','important');actions.style.setProperty('gap','8px','important');actions.querySelectorAll('button').forEach(button=>{button.style.setProperty('width','100%','important');button.style.setProperty('min-width','0','important');button.style.setProperty('min-height','42px','important');button.style.setProperty('padding','8px 10px','important');});}
- if(exit){exit.style.setProperty('min-height','42px','important');exit.style.setProperty('margin-top','0','important');}
-
+ const actions=panel.querySelector('.bot-actions');if(actions){actions.style.setProperty('display','flex','important');actions.style.setProperty('flex-wrap','wrap','important');actions.style.setProperty('justify-content','stretch','important');actions.style.setProperty('gap','8px','important');actions.querySelectorAll('button').forEach(button=>{button.style.setProperty('display','inline-flex','important');button.style.setProperty('visibility','visible','important');button.style.setProperty('flex','1 1 110px','important');button.style.setProperty('min-width','0','important');button.style.setProperty('min-height','44px','important');});}
 }
 window.addEventListener('resize',()=>requestAnimationFrame(applyDesktopBotBoardLayout));
 function render(){botReviewPly=game.history().length;drawBoard($('botBoard'),game,selected,color==='w',clickSquare);if($('botCancelPremove'))$('botCancelPremove').disabled=!pendingPremove.length;$('botTurn').textContent=game.game_over()?'Game finished':game.turn()===color?'Your turn':(window.__botName||'Bot')+' is thinking…';const h=game.history();$('botMoves').textContent=h.map((m,i)=>(i%2===0?(Math.floor(i/2)+1)+'. ':'')+m).join(' ');$('botUndo').disabled=h.length<2;$('botHint').disabled=busy||game.turn()!==color||game.game_over();$('botMoveList').innerHTML='';h.forEach((m,i)=>{const b=el('button',(Math.floor(i/2)+1)+(i%2?'… ':' . ')+m,'bot-move-item');b.onclick=()=>showBotMove(i+1);$('botMoveList').append(b);});$('botMoveCount').textContent=h.length+' half-moves';}
