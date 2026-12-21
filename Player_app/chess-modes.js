@@ -251,24 +251,33 @@ function applyDesktopBotBoardLayout(){
   board.style.cssText='width:min(calc(100vw - 42px),calc(100dvh - 330px),560px);aspect-ratio:1;margin:auto;';
   return;
  }
- const size=Math.max(320,Math.floor(Math.min(window.innerHeight-125,window.innerWidth*.60,820)));
+ const size=Math.max(300,Math.floor(Math.min(window.innerHeight-112,window.innerWidth*.64,860)));
  panel.style.setProperty('display','grid','important');
- panel.style.setProperty('grid-template-columns','minmax(0,1fr) minmax(270px,32vw)','important');
- panel.style.setProperty('grid-template-rows','auto auto minmax(0,1fr) auto auto auto auto auto auto auto','important');
- panel.style.setProperty('align-content','center','important');
+ panel.style.setProperty('grid-template-columns','minmax(0,1fr) minmax(280px,31vw)','important');
+ panel.style.setProperty('grid-template-rows','auto minmax(0,1fr)','important');
  panel.style.setProperty('align-items','center','important');
- panel.style.setProperty('column-gap','clamp(18px,3vw,42px)','important');
- panel.style.setProperty('row-gap','7px','important');
- panel.style.setProperty('overflow','auto','important');
- panel.style.setProperty('padding','12px 24px','important');
- area.style.cssText='display:grid;position:relative;grid-column:1;grid-row:3/7;grid-template-columns:24px '+size+'px;grid-template-rows:'+size+'px;gap:10px;width:'+(size+34)+'px;height:'+size+'px;max-width:none;margin:auto;align-items:stretch;';
+ panel.style.setProperty('align-content','stretch','important');
+ panel.style.setProperty('column-gap','clamp(18px,2.5vw,36px)','important');
+ panel.style.setProperty('row-gap','4px','important');
+ panel.style.setProperty('overflow','hidden','important');
+ panel.style.setProperty('padding','10px 22px','important');
+ panel.style.setProperty('box-sizing','border-box','important');
+ const put=(node,col,row)=>{if(!node)return;node.style.setProperty('grid-column',String(col),'important');node.style.setProperty('grid-row',String(row),'important');node.style.setProperty('min-width','0','important');node.style.setProperty('max-width','100%','important');};
+ put(panel.querySelector('#botGameTitle'), '1 / -1',1);
+ put(panel.querySelector('#botSettingsButton'),'2',1);
+ area.style.cssText='display:grid;position:relative;grid-column:1;grid-row:2;grid-template-columns:24px '+size+'px;grid-template-rows:'+size+'px;gap:9px;width:'+(size+33)+'px;height:'+size+'px;max-width:none;margin:auto;align-items:stretch;';
  if(bar)bar.style.cssText='width:24px;height:'+size+'px;grid-column:1;grid-row:1;';
  board.style.cssText='display:grid;grid-column:2;grid-row:1;width:'+size+'px;height:'+size+'px;max-width:none;max-height:none;aspect-ratio:1;margin:0;grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:repeat(8,minmax(0,1fr));';
- const place=(selector,row)=>{const node=panel.querySelector(selector);if(node){node.style.setProperty('grid-column','2','important');node.style.setProperty('grid-row',String(row),'important');node.style.setProperty('width','100%','important');node.style.setProperty('max-width','none','important');node.style.setProperty('justify-self','stretch','important');}};
- place('.bot-arrows',3);place('.bot-actions',4);place('#botClock',5);place('#learnFeedback',6);
- const exit=panel.querySelector(':scope > button:last-child');if(exit){exit.style.setProperty('grid-column','2','important');exit.style.setProperty('grid-row','7','important');exit.style.setProperty('justify-self','stretch','important');exit.style.setProperty('width','100%','important');exit.style.setProperty('min-height','42px','important');}
- const moves=$('botMoves');if(moves){moves.style.setProperty('grid-column','2','important');moves.style.setProperty('grid-row','2','important');}
- const actions=panel.querySelector('.bot-actions');if(actions){actions.style.setProperty('display','flex','important');actions.style.setProperty('flex-wrap','wrap','important');actions.style.setProperty('justify-content','stretch','important');actions.style.setProperty('gap','8px','important');actions.querySelectorAll('button').forEach(button=>{button.style.setProperty('display','inline-flex','important');button.style.setProperty('visibility','visible','important');button.style.setProperty('flex','1 1 110px','important');button.style.setProperty('min-width','0','important');button.style.setProperty('min-height','44px','important');});}
+ put($('botTurn'),1,1); put($('botMoves'),2,1);
+ put(panel.querySelector('.bot-arrows'),2,2);
+ put(panel.querySelector('.bot-move-drawer'),2,3);
+ put(panel.querySelector('.bot-actions'),2,4);
+ put($('botClock'),2,5);put($('learnFeedback'),2,6);put($('botStatus'),2,7);
+ put($('botPostGame'),2,8);put($('botRatingResult'),2,9);
+ const exit=Array.from(panel.children).find(n=>n.tagName==='BUTTON'&&n.textContent.trim()==='Exit game');
+ put(exit,2,10);
+ const actions=panel.querySelector('.bot-actions');
+ if(actions){actions.style.setProperty('display','grid','important');actions.style.setProperty('grid-template-columns','repeat(2,minmax(0,1fr))','important');actions.style.setProperty('gap','8px','important');actions.querySelectorAll('button').forEach(button=>{button.style.setProperty('display','inline-flex','important');button.style.setProperty('visibility','visible','important');button.style.setProperty('width','100%','important');button.style.setProperty('min-width','0','important');button.style.setProperty('min-height','42px','important');});}
 }
 window.addEventListener('resize',()=>requestAnimationFrame(applyDesktopBotBoardLayout));
 function render(){botReviewPly=game.history().length;drawBoard($('botBoard'),game,selected,color==='w',clickSquare);if($('botCancelPremove'))$('botCancelPremove').disabled=!pendingPremove.length;$('botTurn').textContent=game.game_over()?'Game finished':game.turn()===color?'Your turn':(window.__botName||'Bot')+' is thinking…';const h=game.history();$('botMoves').textContent=h.map((m,i)=>(i%2===0?(Math.floor(i/2)+1)+'. ':'')+m).join(' ');$('botUndo').disabled=h.length<2;$('botHint').disabled=busy||game.turn()!==color||game.game_over();$('botMoveList').innerHTML='';h.forEach((m,i)=>{const b=el('button',(Math.floor(i/2)+1)+(i%2?'… ':' . ')+m,'bot-move-item');b.onclick=()=>showBotMove(i+1);$('botMoveList').append(b);});$('botMoveCount').textContent=h.length+' half-moves';}
