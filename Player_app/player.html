@@ -873,6 +873,31 @@ body.settings-screen-active{overflow:hidden}
  #play.play-screen:not(.hidden) .engine-line{display:none!important}
 }
 
+
+/* Keep the puzzle board square: the evaluation bar and its gap sit beside, not inside, the board dimensions. */
+@media screen and (min-width:1000px) and (pointer:fine){
+ #play.play-screen:not(.hidden){
+  grid-template-columns:minmax(0,min(45vw,calc(100dvh - 64px),720px)) minmax(320px,min(28vw,430px))!important;
+ }
+ #play.play-screen:not(.hidden) .board-area{
+  width:100%!important;
+  height:min(calc(45vw - 25px),calc(100dvh - 89px),720px)!important;
+  aspect-ratio:auto!important;
+  grid-template-columns:16px minmax(0,1fr)!important;
+  grid-template-rows:minmax(0,1fr)!important;
+  align-self:center!important;
+ }
+ #play.play-screen:not(.hidden) .board-area>.board,
+ #play.play-screen:not(.hidden) #board{
+  width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;
+  aspect-ratio:1/1!important;max-width:none!important;max-height:none!important;
+  grid-column:2!important;grid-row:1!important;
+ }
+ #play.play-screen:not(.hidden) .evalbar{
+  grid-column:1!important;grid-row:1!important;height:100%!important;min-height:0!important;
+ }
+}
+
 </style>
 </head>
 <body>
