@@ -599,7 +599,7 @@ body.settings-screen-active{overflow:hidden}
 /* Final, single-screen desktop puzzle workspace. */
 @media screen and (min-width:1000px) and (pointer:fine){
  main:has(.play-screen:not(.hidden)){max-width:none!important;width:100vw!important;height:100dvh!important;margin:0!important;padding:0!important;overflow:hidden!important}
- .play-screen:not(.hidden){display:grid!important;grid-template-columns:minmax(0,min(68vh,calc(100dvh - 150px),760px)) minmax(320px,min(34vw,430px))!important;grid-template-rows:auto auto minmax(0,1fr) auto auto!important;align-items:center!important;justify-content:center!important;column-gap:clamp(24px,3vw,42px)!important;row-gap:10px!important;width:100vw!important;height:100dvh!important;min-height:0!important;max-width:none!important;margin:0!important;padding:14px 24px!important;overflow:hidden!important;box-sizing:border-box!important}
+ .play-screen:not(.hidden){display:grid!important;grid-template-columns:minmax(0,min(68vh,calc(100dvh - 150px),760px)) minmax(320px,min(34vw,430px))!important;grid-template-rows:auto auto minmax(0,1fr) auto auto auto!important;align-items:center!important;justify-content:center!important;column-gap:clamp(24px,3vw,42px)!important;row-gap:10px!important;width:100vw!important;height:100dvh!important;min-height:0!important;max-width:none!important;margin:0!important;padding:14px 24px!important;overflow:hidden!important;box-sizing:border-box!important}
  .play-screen:not(.hidden)>.play-top{grid-column:1/-1!important;grid-row:1!important;max-width:none!important}
  .play-screen:not(.hidden)>.play-homebar{grid-column:1/-1!important;grid-row:2!important;max-width:none!important}
  .play-screen:not(.hidden)>.boardwrap{display:contents!important}
