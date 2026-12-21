@@ -266,12 +266,12 @@ function applyDesktopBotBoardLayout(){
  set(bar,'display:block;width:16px;height:'+size+'px;grid-column:1;grid-row:1;');
  set(board,'display:grid;grid-column:2;grid-row:1;width:'+size+'px;height:'+size+'px;max-width:none;max-height:none;aspect-ratio:1;margin:0;grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:repeat(8,minmax(0,1fr));');
  set(nodes[3],'display:none;');
- if(drawer){drawer.classList.remove('hidden');set(drawer,'display:block;visibility:visible;position:absolute;z-index:2;left:'+right+';right:10.8vw;top:12.5vh;bottom:22vh;overflow:auto;margin:0;padding:16px;border:1px solid #ffffff20;border-radius:15px;background:#111e30;box-sizing:border-box;');}
- set(arrows,'position:static;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;width:100%;margin:0;');
- set(actions,'position:static;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(38px,auto);gap:8px;width:100%;max-width:none;margin:0;align-items:stretch;');
- if(actions)actions.querySelectorAll('button').forEach(button=>{button.style.cssText='display:flex;visibility:visible;width:100%;min-width:0;min-height:42px;justify-content:center;align-items:center;'});
- set(controlBox,'position:absolute;left:'+right+';right:10.8vw;top:auto;bottom:5vh;width:auto;height:25vh;min-height:190px;max-height:245px;display:grid;grid-template-rows:auto auto 1fr;align-content:stretch;gap:10px;box-sizing:border-box;padding:13px;border:1px solid #ffffff24;border-radius:15px;background:#111e30;overflow:auto;');
-  set(nodes[4],'position:static;display:block;width:100%;margin:0;padding:2px 4px;text-align:center;font-size:clamp(20px,2vw,27px);font-weight:800;');
+ if(drawer){drawer.classList.remove('hidden');set(drawer,'display:block;visibility:visible;position:absolute;z-index:2;left:'+right+';right:10.8vw;top:12.5vh;bottom:31vh;overflow:auto;margin:0;padding:16px;border:1px solid #ffffff20;border-radius:15px;background:#111e30;box-sizing:border-box;');}
+ set(arrows,'position:static;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:40px;gap:8px;width:100%;height:40px;min-height:0;margin:0;');
+ set(actions,'position:static;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));grid-auto-flow:row;gap:8px;width:100%;height:100%;min-height:0;max-width:none;margin:0;align-items:stretch;overflow:hidden;');
+ if(actions)actions.querySelectorAll('button').forEach(button=>{button.style.cssText='display:flex;visibility:visible;position:static;inset:auto;transform:none;box-sizing:border-box;width:100%;height:100%;min-width:0;min-height:0;padding:6px 8px;white-space:normal;justify-content:center;align-items:center;'});
+ set(controlBox,'position:absolute;left:'+right+';right:10.8vw;top:auto;bottom:3vh;width:auto;height:210px;min-height:190px;max-height:210px;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:28px 40px minmax(0,1fr);align-content:stretch;gap:8px;box-sizing:border-box;padding:12px;border:1px solid #ffffff24;border-radius:15px;background:#111e30;overflow:hidden;');
+  set(nodes[4],'position:static;display:flex;align-items:center;justify-content:center;width:100%;height:28px;min-height:0;margin:0;padding:0;text-align:center;font-size:clamp(19px,1.8vw,24px);line-height:1.1;font-weight:800;');
  set(nodes[5],'position:absolute;left:-10000px;');
  set(nodes[6],'position:absolute;left:-10000px;');
  set(nodes[7],'position:absolute;left:'+right+';right:10.8vw;top:auto;bottom:1vh;width:auto;max-width:none;margin:0;');
