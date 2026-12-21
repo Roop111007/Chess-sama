@@ -756,6 +756,51 @@ body.settings-screen-active{overflow:hidden}
  #botGamePanel.bot-game-fullscreen #botControlBox #botCancelPremove:disabled{display:none!important}
 }
 
+
+/* Final desktop bot-match layout correction: explicit rows prevent controls from overlapping. */
+@media screen and (min-width:1000px) and (pointer:fine){
+ #botGamePanel.bot-game-fullscreen #botControlBox{
+  position:absolute!important;left:63vw!important;right:10.8vw!important;top:auto!important;bottom:3vh!important;
+  height:220px!important;min-height:220px!important;max-height:220px!important;
+  display:grid!important;grid-template-columns:minmax(0,1fr)!important;
+  grid-template-rows:30px 42px minmax(0,1fr)!important;
+  gap:8px!important;padding:12px!important;box-sizing:border-box!important;
+  overflow:hidden!important;z-index:5!important;
+ }
+ #botGamePanel.bot-game-fullscreen #botControlBox #botClock{
+  grid-column:1!important;grid-row:1!important;display:flex!important;position:static!important;
+  width:100%!important;height:30px!important;min-height:30px!important;margin:0!important;padding:0!important;
+  align-items:center!important;justify-content:center!important;visibility:visible!important;opacity:1!important;
+  font-size:clamp(18px,1.7vw,23px)!important;line-height:1!important;font-weight:800!important;
+ }
+ #botGamePanel.bot-game-fullscreen #botControlBox .bot-arrows{
+  grid-column:1!important;grid-row:2!important;display:grid!important;position:static!important;
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-template-rows:42px!important;
+  width:100%!important;height:42px!important;min-height:42px!important;margin:0!important;gap:8px!important;
+ }
+ #botGamePanel.bot-game-fullscreen #botControlBox .bot-arrows button{
+  display:flex!important;position:static!important;inset:auto!important;transform:none!important;
+  width:100%!important;height:42px!important;min-width:0!important;min-height:42px!important;margin:0!important;
+  box-sizing:border-box!important;align-items:center!important;justify-content:center!important;
+ }
+ #botGamePanel.bot-game-fullscreen #botControlBox .bot-actions{
+  grid-column:1!important;grid-row:3!important;display:grid!important;position:static!important;
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-template-rows:repeat(2,minmax(0,1fr))!important;
+  grid-auto-flow:row!important;width:100%!important;height:100%!important;min-height:0!important;
+  max-width:none!important;margin:0!important;gap:8px!important;overflow:hidden!important;
+ }
+ #botGamePanel.bot-game-fullscreen #botControlBox .bot-actions button{
+  display:flex!important;position:static!important;inset:auto!important;transform:none!important;
+  grid-column:auto!important;grid-row:auto!important;align-self:stretch!important;justify-self:stretch!important;
+  width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;margin:0!important;
+  padding:5px 8px!important;box-sizing:border-box!important;white-space:normal!important;
+  align-items:center!important;justify-content:center!important;
+ }
+ #botGamePanel.bot-game-fullscreen #botControlBox #botExitGame{grid-column:auto!important;grid-row:auto!important}
+ #botGamePanel.bot-game-fullscreen #botControlBox #botCancelPremove:disabled{display:none!important}
+ #botGamePanel.bot-game-fullscreen #botMoveDrawer{bottom:calc(220px + 6vh)!important;overflow-y:auto!important}
+}
+
 </style>
 </head>
 <body>
