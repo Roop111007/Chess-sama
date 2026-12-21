@@ -254,12 +254,12 @@ function applyDesktopBotBoardLayout(){
  const size=Math.max(300,Math.floor(Math.min(window.innerHeight-150,window.innerWidth*.56,760)));
  panel.style.setProperty('display','grid','important');
  panel.style.setProperty('grid-template-columns','minmax(0,1fr) minmax(250px,30vw)','important');
- panel.style.setProperty('grid-template-rows','auto auto minmax(0,1fr)','important');
+ panel.style.setProperty('grid-template-rows','repeat(10,auto)','important');
  panel.style.setProperty('align-content','center','important');
  panel.style.setProperty('align-items','center','important');
  panel.style.setProperty('column-gap','clamp(18px,3vw,42px)','important');
  panel.style.setProperty('row-gap','8px','important');
- panel.style.setProperty('overflow','hidden','important');
+ panel.style.setProperty('overflow','auto','important');
  panel.style.setProperty('padding','14px 24px','important');
  area.style.cssText='display:grid;position:relative;grid-column:1;grid-row:3;grid-template-columns:24px '+size+'px;grid-template-rows:'+size+'px;gap:10px;width:'+(size+34)+'px;height:'+size+'px;max-width:none;margin:auto;align-items:stretch;';
  bar.style.cssText+=';width:24px;height:'+size+'px;grid-column:1;grid-row:1;';
