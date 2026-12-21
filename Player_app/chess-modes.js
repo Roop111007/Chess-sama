@@ -247,37 +247,35 @@ function applyDesktopBotBoardLayout(){
  if(!panel||!area||!board||!panel.classList.contains('bot-game-fullscreen'))return;
  const nodes=['botGameTitle','botSettingsButton','botTurn','botMoves','botClock','learnFeedback','botStatus','botPostGame','botRatingResult'].map(id=>$(id));
  const arrows=panel.querySelector('.bot-arrows'),drawer=$('botMoveDrawer'),actions=panel.querySelector('.bot-actions'),exit=panel.lastElementChild;
- const reset=(node)=>{if(node)node.style.cssText='';};
+ const reset=node=>{if(node)node.style.cssText='';};
  if(window.innerWidth<1000||!window.matchMedia('(pointer:fine)').matches){
+  if(drawer)drawer.classList.add('hidden');
   panel.style.cssText='';
   [area,board,bar,...nodes,arrows,drawer,actions,exit].forEach(reset);
   area.style.cssText='display:grid;grid-template-columns:22px minmax(0,1fr);gap:6px;width:min(100%,560px);margin:auto;align-items:stretch;';
   board.style.cssText='width:min(calc(100vw - 42px),calc(100dvh - 330px),560px);aspect-ratio:1;margin:auto;';
   return;
  }
- const vw=window.innerWidth,vh=window.innerHeight;
- const size=Math.max(300,Math.floor(Math.min(vw*.62-36,vh-150,820)));
- const rightLeft=Math.max(52,Math.min(76,Math.ceil((vw*.03+size+54)/vw*100)));
- const rightWidth=100-rightLeft-4;
+ const vw=window.innerWidth,vh=window.innerHeight,size=Math.floor(Math.min(vw*.51,vh-105,790)),right='63vw';
  const set=(node,css)=>{if(node)node.style.cssText=css;};
  panel.style.cssText='position:fixed!important;inset:0!important;z-index:10000!important;display:block!important;width:100vw!important;height:100dvh!important;max-width:none!important;margin:0!important;padding:0!important;overflow:hidden!important;box-sizing:border-box!important;';
- set(nodes[0],'position:absolute;left:3vw;right:3vw;top:2.5vh;width:auto;max-width:none;text-align:center;margin:0;font-size:clamp(20px,2vw,30px);');
- set(nodes[1],'position:absolute;right:2.5vw;top:2vh;width:44px;height:44px;padding:0;z-index:3;');
- set(nodes[2],'position:absolute;left:3vw;right:3vw;top:8vh;width:auto;max-width:none;margin:0;text-align:center;');
- set(area,'position:absolute;left:3vw;top:53%;transform:translateY(-50%);display:grid;grid-template-columns:24px '+size+'px;grid-template-rows:'+size+'px;gap:10px;width:'+(size+34)+'px;height:'+size+'px;max-width:none;margin:0;align-items:stretch;');
- set(bar,'display:block;width:24px;height:'+size+'px;grid-column:1;grid-row:1;');
+ set(nodes[0],'position:absolute;left:12.4vw;top:2.7vh;width:auto;max-width:none;margin:0;text-align:left;font-size:clamp(18px,1.3vw,24px);');
+ set(nodes[1],'position:absolute;right:3vw;top:2.5vh;width:44px;height:44px;padding:0;z-index:4;');
+ set(nodes[2],'position:absolute;left:'+right+';right:10.8vw;top:3vh;width:auto;max-width:none;margin:0;text-align:left;font-size:clamp(19px,1.7vw,27px);font-weight:800;');
+ set(area,'position:absolute;left:10.8vw;top:51.5%;transform:translateY(-50%);display:grid;grid-template-columns:16px '+size+'px;grid-template-rows:'+size+'px;gap:9px;width:'+(size+25)+'px;height:'+size+'px;max-width:none;margin:0;align-items:stretch;');
+ set(bar,'display:block;width:16px;height:'+size+'px;grid-column:1;grid-row:1;');
  set(board,'display:grid;grid-column:2;grid-row:1;width:'+size+'px;height:'+size+'px;max-width:none;max-height:none;aspect-ratio:1;margin:0;grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:repeat(8,minmax(0,1fr));');
  set(nodes[3],'display:none;');
- set(arrows,'position:absolute;left:'+rightLeft+'vw;right:4vw;top:19vh;width:auto;max-width:none;display:flex;justify-content:space-between;gap:8px;margin:0;');
- set(drawer,'position:absolute;z-index:5;top:12vh;left:8vw;right:8vw;bottom:6vh;overflow:auto;');
- set(actions,'position:absolute;left:'+rightLeft+'vw;right:4vw;top:28vh;width:auto;max-width:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0;');
- if(actions)actions.querySelectorAll('button').forEach(button=>{button.style.cssText='display:inline-flex;visibility:visible;width:100%;min-width:0;min-height:44px;justify-content:center;align-items:center;'});
- set(nodes[4],'position:absolute;left:'+rightLeft+'vw;right:4vw;top:43vh;width:auto;max-width:none;margin:0;text-align:center;font-size:clamp(22px,2.2vw,32px);');
- set(nodes[5],'position:absolute;left:'+rightLeft+'vw;right:4vw;top:53vh;width:auto;max-width:none;margin:0;');
- set(nodes[6],'position:absolute;left:'+rightLeft+'vw;right:4vw;top:64vh;width:auto;max-width:none;margin:0;');
- set(nodes[7],'position:absolute;left:'+rightLeft+'vw;right:4vw;top:73vh;width:auto;max-width:none;margin:0;');
- set(nodes[8],'position:absolute;left:'+rightLeft+'vw;right:4vw;top:82vh;width:auto;max-width:none;margin:0;');
- set(exit,'position:absolute;left:'+rightLeft+'vw;right:4vw;top:91vh;width:auto;max-width:none;min-height:42px;margin:0;');
+ if(drawer){drawer.classList.remove('hidden');set(drawer,'display:block;visibility:visible;position:absolute;z-index:2;left:'+right+';right:10.8vw;top:12.5vh;bottom:22vh;overflow:auto;margin:0;padding:16px;border:1px solid #ffffff20;border-radius:15px;background:#111e30;box-sizing:border-box;');}
+ set(arrows,'position:absolute;left:'+right+';right:10.8vw;top:auto;bottom:15.5vh;width:auto;display:flex;gap:10px;margin:0;');
+ set(actions,'position:absolute;left:'+right+';right:10.8vw;top:auto;bottom:6.5vh;width:auto;max-width:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0;');
+ if(actions)actions.querySelectorAll('button').forEach(button=>{button.style.cssText='display:flex;visibility:visible;width:100%;min-width:0;min-height:42px;justify-content:center;align-items:center;'});
+ set(nodes[4],'position:absolute;left:'+right+';right:10.8vw;top:8.2vh;width:auto;max-width:none;margin:0;text-align:left;');
+ set(nodes[5],'position:absolute;left:'+right+';right:10.8vw;top:9.5vh;width:auto;max-width:none;margin:0;');
+ set(nodes[6],'position:absolute;left:'+right+';right:10.8vw;top:10vh;width:auto;max-width:none;margin:0;');
+ set(nodes[7],'position:absolute;left:'+right+';right:10.8vw;top:auto;bottom:1vh;width:auto;max-width:none;margin:0;');
+ set(nodes[8],'position:absolute;left:'+right+';right:10.8vw;top:auto;bottom:1vh;width:auto;max-width:none;margin:0;');
+ set(exit,'position:absolute;right:3vw;top:2.5vh;width:auto;min-height:40px;margin:0;');
 }
 window.addEventListener('resize',()=>requestAnimationFrame(applyDesktopBotBoardLayout));
 function render(){botReviewPly=game.history().length;drawBoard($('botBoard'),game,selected,color==='w',clickSquare);if($('botCancelPremove'))$('botCancelPremove').disabled=!pendingPremove.length;$('botTurn').textContent=game.game_over()?'Game finished':game.turn()===color?'Your turn':(window.__botName||'Bot')+' is thinking…';const h=game.history();$('botMoves').textContent=h.map((m,i)=>(i%2===0?(Math.floor(i/2)+1)+'. ':'')+m).join(' ');$('botUndo').disabled=h.length<2;$('botHint').disabled=busy||game.turn()!==color||game.game_over();$('botMoveList').innerHTML='';h.forEach((m,i)=>{const b=el('button',(Math.floor(i/2)+1)+(i%2?'… ':' . ')+m,'bot-move-item');b.onclick=()=>showBotMove(i+1);$('botMoveList').append(b);});$('botMoveCount').textContent=h.length+' half-moves';}
