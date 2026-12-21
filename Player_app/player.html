@@ -674,6 +674,17 @@ body.settings-screen-active{overflow:hidden}
  .play-screen:not(.hidden)>.play-progress{margin:0!important}
 }
 
+
+@media screen and (min-width:1000px) and (pointer:fine){
+ #botGamePanel.bot-game-fullscreen .bot-actions #botCancelPremove:disabled{display:none!important}
+ #botGamePanel.bot-game-fullscreen .bot-actions{grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-auto-flow:row!important;align-items:stretch!important}
+ #botGamePanel.bot-game-fullscreen .bot-actions button{position:relative!important;inset:auto!important;transform:none!important;box-sizing:border-box!important;min-width:0!important;width:100%!important}
+ #botGamePanel.bot-game-fullscreen .bot-arrows{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important}
+ #botGamePanel.bot-game-fullscreen .bot-arrows button{position:static!important;inset:auto!important;width:100%!important;min-width:0!important}
+ #botGamePanel.bot-game-fullscreen #botMoveDrawer{display:block!important;visibility:visible!important}
+ #botGamePanel.bot-game-fullscreen #botMoveDrawer .bot-drawer-head{justify-content:flex-start!important}
+}
+
 </style>
 </head>
 <body>
