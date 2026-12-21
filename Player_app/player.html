@@ -481,75 +481,58 @@ body.settings-screen-active{overflow:hidden}
 #botBoard [data-square],#onlineBoard [data-square]{touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
 #botBoard .drag-source,#onlineBoard .online-drag-source{filter:brightness(1.16);outline:3px solid #70c8ff;outline-offset:-3px;cursor:grabbing}
 
-/* Chess-sama desktop bot match: give the board its own large left column.
-   This intentionally overrides the older landscape grid, which could collapse
-   the board's grid tracks and leave only the controls visible. */
+/* Desktop bot game: a dedicated large board column and a separate controls column.
+   Keep every grid item in its own cell so controls cannot overlap the board. */
 @media (min-width: 1000px) and (pointer: fine) {
   #botGamePanel.bot-game-fullscreen {
     display: grid !important;
+    box-sizing: border-box !important;
     grid-template-columns: minmax(0, min(72vh, 820px)) minmax(320px, 420px) !important;
-    grid-template-rows: auto auto minmax(0, 1fr) auto auto auto auto auto !important;
-    align-content: center !important;
-    align-items: center !important;
-    justify-content: center !important;
-    column-gap: clamp(24px, 3vw, 48px) !important;
-    row-gap: 10px !important;
-    width: 100vw !important;
-    height: 100dvh !important;
-    min-height: 0 !important;
-    padding: 18px 28px !important;
-    overflow: auto !important;
+    grid-template-rows: auto auto minmax(0, 1fr) auto auto auto auto auto auto auto !important;
+    align-content: center !important; align-items: center !important; justify-content: center !important;
+    column-gap: clamp(24px, 3vw, 48px) !important; row-gap: 10px !important;
+    width: 100% !important; max-width: none !important; min-height: 100dvh !important;
+    padding: 18px 28px !important; overflow: auto !important;
   }
-  #botGamePanel.bot-game-fullscreen #botGameTitle,
+  #botGamePanel.bot-game-fullscreen #botGameTitle {
+    grid-column: 1 / -1 !important; grid-row: 1 !important;
+    max-width: none !important; text-align: center !important; font-size: 24px !important;
+  }
   #botGamePanel.bot-game-fullscreen #botTurn {
-    grid-column: 1 / -1 !important;
-    width: 100%;
-    max-width: none;
-    text-align: center;
+    grid-column: 1 / -1 !important; grid-row: 2 !important;
+    max-width: none !important; text-align: center !important;
   }
-  #botGamePanel.bot-game-fullscreen #botGameTitle { grid-row: 1 !important; font-size: 24px; }
-  #botGamePanel.bot-game-fullscreen #botTurn { grid-row: 2 !important; }
   #botGamePanel.bot-game-fullscreen .bot-board-area {
-    grid-column: 1 !important;
-    grid-row: 3 / 9 !important;
-    display: grid !important;
-    grid-template-columns: 26px minmax(0, 1fr) !important;
-    align-items: stretch !important;
-    width: 100% !important;
-    max-width: 820px !important;
-    min-width: 0 !important;
-    margin: 0 !important;
-    gap: 10px !important;
-    align-self: center !important;
+    grid-column: 1 !important; grid-row: 3 / 11 !important;
+    display: grid !important; grid-template-columns: 26px minmax(0, 1fr) !important;
+    width: 100% !important; max-width: 820px !important; min-width: 0 !important;
+    margin: 0 !important; gap: 10px !important; align-self: center !important;
   }
   #botGamePanel.bot-game-fullscreen #botBoard {
-    display: grid !important;
-    grid-template-columns: repeat(8, minmax(0, 1fr)) !important;
+    display: grid !important; grid-template-columns: repeat(8, minmax(0, 1fr)) !important;
     grid-template-rows: repeat(8, minmax(0, 1fr)) !important;
-    width: min(100%, calc(100dvh - 190px), 820px) !important;
-    max-width: none !important;
-    height: auto !important;
-    aspect-ratio: 1 / 1 !important;
-    min-width: 0 !important;
-    margin: 0 auto !important;
-    visibility: visible !important;
-    opacity: 1 !important;
+    width: 100% !important; max-width: none !important;
+    aspect-ratio: 1 / 1 !important; height: auto !important; min-width: 0 !important; margin: 0 !important;
   }
-  #botGamePanel.bot-game-fullscreen .bot-arrows {
-    grid-column: 2 !important; grid-row: 3 !important;
-    width: 100%; max-width: none; justify-content: space-between;
+  #botGamePanel.bot-game-fullscreen .bot-arrows,
+  #botGamePanel.bot-game-fullscreen .bot-actions,
+  #botGamePanel.bot-game-fullscreen #botClock,
+  #botGamePanel.bot-game-fullscreen #learnFeedback,
+  #botGamePanel.bot-game-fullscreen #botStatus,
+  #botGamePanel.bot-game-fullscreen #botPostGame,
+  #botGamePanel.bot-game-fullscreen #botRatingResult,
+  #botGamePanel.bot-game-fullscreen > button:last-child {
+    grid-column: 2 !important; width: 100% !important; max-width: none !important; min-width: 0 !important;
   }
-  #botGamePanel.bot-game-fullscreen .bot-actions {
-    grid-column: 2 !important; grid-row: 4 !important;
-    width: 100%; max-width: none; flex-wrap: wrap;
-  }
-  #botGamePanel.bot-game-fullscreen #botClock { grid-column: 2 !important; grid-row: 5 !important; }
-  #botGamePanel.bot-game-fullscreen #learnFeedback { grid-column: 2 !important; grid-row: 6 !important; }
-  #botGamePanel.bot-game-fullscreen #botStatus { grid-column: 2 !important; grid-row: 7 !important; }
-  #botGamePanel.bot-game-fullscreen #botPostGame { grid-column: 2 !important; grid-row: 8 !important; }
-  #botGamePanel.bot-game-fullscreen #botRatingResult { grid-column: 2 !important; grid-row: 9 !important; }
-  #botGamePanel.bot-game-fullscreen > button:last-child { grid-column: 2 !important; grid-row: 10 !important; width: 100%; }
-  #botGamePanel.bot-game-fullscreen #botMoveDrawer { grid-column: 1 / -1; }
+  #botGamePanel.bot-game-fullscreen .bot-arrows { grid-row: 3 !important; }
+  #botGamePanel.bot-game-fullscreen .bot-actions { grid-row: 4 !important; flex-wrap: wrap !important; }
+  #botGamePanel.bot-game-fullscreen #botClock { grid-row: 5 !important; font-size: 26px !important; }
+  #botGamePanel.bot-game-fullscreen #learnFeedback { grid-row: 6 !important; }
+  #botGamePanel.bot-game-fullscreen #botStatus { grid-row: 7 !important; }
+  #botGamePanel.bot-game-fullscreen #botPostGame { grid-row: 8 !important; }
+  #botGamePanel.bot-game-fullscreen #botRatingResult { grid-row: 9 !important; }
+  #botGamePanel.bot-game-fullscreen > button:last-child { grid-row: 10 !important; }
+  #botGamePanel.bot-game-fullscreen #botMoveDrawer { top: 90px; left: 4%; right: 4%; bottom: 6%; }
 }
 
 </style>
