@@ -2591,3 +2591,75 @@ init();
     min-height: 0 !important;
   }
 }
+
+
+/* Desktop landscape bot layout: place the BOARD AREA (the board's actual
+   grid parent) in the left column. Earlier rules positioned #botBoard as if
+   it were a direct child of the game panel, so the board itself collapsed. */
+@media screen and (min-width: 900px) and (pointer: fine) and (orientation: landscape) {
+  #botGamePanel.bot-game-fullscreen {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) minmax(240px, 30vw) !important;
+    grid-template-rows: auto auto minmax(0, 1fr) auto auto auto !important;
+    align-content: stretch !important;
+    align-items: center !important;
+    justify-items: stretch !important;
+    column-gap: 24px !important;
+    row-gap: 8px !important;
+    overflow: auto !important;
+    padding: 14px 22px !important;
+  }
+  #botGamePanel.bot-game-fullscreen #botGameTitle,
+  #botGamePanel.bot-game-fullscreen #botTurn {
+    grid-column: 1 / -1 !important;
+    grid-row: auto !important;
+  }
+  #botGamePanel.bot-game-fullscreen .bot-board-area {
+    position: relative !important;
+    inset: auto !important;
+    transform: none !important;
+    grid-column: 1 !important;
+    grid-row: 3 / 7 !important;
+    display: grid !important;
+    grid-template-columns: 24px minmax(0, 1fr) !important;
+    grid-template-rows: minmax(0, 1fr) !important;
+    width: min(calc(100dvh - 155px), calc(100vw - 390px), 760px) !important;
+    height: min(calc(100dvh - 155px), calc(100vw - 390px), 760px) !important;
+    max-width: none !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    margin: auto !important;
+    gap: 10px !important;
+    align-items: stretch !important;
+  }
+  #botGamePanel.bot-game-fullscreen #botEvalBar {
+    grid-column: 1 !important;
+    grid-row: 1 !important;
+    width: 24px !important;
+    height: 100% !important;
+  }
+  #botGamePanel.bot-game-fullscreen #botBoard {
+    grid-column: 2 !important;
+    grid-row: 1 !important;
+    width: 100% !important;
+    height: 100% !important;
+    max-width: none !important;
+    max-height: none !important;
+    aspect-ratio: 1 / 1 !important;
+    margin: 0 !important;
+    display: grid !important;
+    grid-template-columns: repeat(8, minmax(0, 1fr)) !important;
+    grid-template-rows: repeat(8, minmax(0, 1fr)) !important;
+  }
+  #botGamePanel.bot-game-fullscreen #botMoves,
+  #botGamePanel.bot-game-fullscreen .row,
+  #botGamePanel.bot-game-fullscreen #botClock,
+  #botGamePanel.bot-game-fullscreen #learnFeedback,
+  #botGamePanel.bot-game-fullscreen .bot-arrows,
+  #botGamePanel.bot-game-fullscreen .bot-actions {
+    grid-column: 2 !important;
+    max-width: none !important;
+    width: 100% !important;
+    justify-self: stretch !important;
+  }
+}
