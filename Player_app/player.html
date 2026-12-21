@@ -616,6 +616,55 @@ body.settings-screen-active{overflow:hidden}
  .play-screen:not(.hidden) .play-progress-item{padding:7px 3px!important}
  .play-screen:not(.hidden) .engine-line{display:none!important}
 }
+
+/* Chess-sama desktop workspaces: matches and puzzles follow their own reference layouts. */
+@media screen and (min-width:1000px) and (pointer:fine){
+  body:has(#botGamePanel.bot-game-fullscreen) header{display:none!important}
+  body:has(.play-screen:not(.hidden)) header{display:none!important}
+  main:has(#botGamePanel.bot-game-fullscreen){position:fixed!important;inset:0!important;width:100vw!important;height:100dvh!important;max-width:none!important;margin:0!important;padding:0!important;overflow:hidden!important}
+  #botGamePanel.bot-game-fullscreen{position:fixed!important;inset:0!important;width:100vw!important;height:100dvh!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;overflow:hidden!important;background:#0b1220!important;box-sizing:border-box!important}
+  #botGamePanel.bot-game-fullscreen #botGameTitle{position:absolute!important;left:12.4vw!important;top:2.7vh!important;right:auto!important;width:auto!important;margin:0!important;text-align:left!important;font-size:clamp(18px,1.3vw,24px)!important}
+  #botGamePanel.bot-game-fullscreen #botSettingsButton{position:absolute!important;right:3vw!important;top:2.5vh!important;z-index:4!important}
+  #botGamePanel.bot-game-fullscreen #botTurn{position:absolute!important;left:63vw!important;right:10vw!important;top:3vh!important;width:auto!important;margin:0!important;text-align:left!important;font-size:clamp(19px,1.7vw,27px)!important;font-weight:800!important;background:none!important;border:0!important;padding:0!important}
+  #botGamePanel.bot-game-fullscreen .bot-board-area{position:absolute!important;left:10.8vw!important;top:51.5%!important;transform:translateY(-50%)!important;display:grid!important;grid-template-columns:16px minmax(0,1fr)!important;grid-template-rows:minmax(0,1fr)!important;gap:9px!important;width:min(51vw,calc(100dvh - 105px),790px)!important;height:min(51vw,calc(100dvh - 105px),790px)!important;margin:0!important;align-items:stretch!important}
+  #botGamePanel.bot-game-fullscreen #botEvalBar{grid-column:1!important;grid-row:1!important;width:16px!important;height:100%!important;display:block!important}
+  #botGamePanel.bot-game-fullscreen #botBoard{grid-column:2!important;grid-row:1!important;display:grid!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;aspect-ratio:1!important;margin:0!important;grid-template-columns:repeat(8,minmax(0,1fr))!important;grid-template-rows:repeat(8,minmax(0,1fr))!important}
+  #botGamePanel.bot-game-fullscreen #botBoard .online-square{min-width:0!important;min-height:0!important}
+  #botGamePanel.bot-game-fullscreen #botMoves{display:none!important}
+  #botGamePanel.bot-game-fullscreen #botMoveDrawer{display:block!important;visibility:visible!important;position:absolute!important;left:63vw!important;right:10.8vw!important;top:12.5vh!important;bottom:22vh!important;z-index:2!important;overflow:auto!important;margin:0!important;padding:16px!important;border:1px solid #ffffff20!important;border-radius:15px!important;background:#111e30!important;box-sizing:border-box!important}
+  #botGamePanel.bot-game-fullscreen #botMoveDrawer .bot-drawer-head{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:8px!important;flex-wrap:wrap!important;margin-bottom:12px!important}
+  #botGamePanel.bot-game-fullscreen #botMoveDrawer #botMoveList{display:flex!important;flex-wrap:wrap!important;gap:6px!important;align-content:flex-start!important}
+  #botGamePanel.bot-game-fullscreen #botMoveDrawer #botMoveList button{padding:6px 9px!important;min-height:34px!important}
+  #botGamePanel.bot-game-fullscreen .bot-arrows{position:absolute!important;left:63vw!important;right:10.8vw!important;top:auto!important;bottom:15.5vh!important;display:flex!important;gap:10px!important;margin:0!important}
+  #botGamePanel.bot-game-fullscreen .bot-arrows>*{flex:1!important;min-width:0!important;min-height:42px!important}
+  #botGamePanel.bot-game-fullscreen .bot-actions{position:absolute!important;left:63vw!important;right:10.8vw!important;top:auto!important;bottom:6.5vh!important;display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important;margin:0!important}
+  #botGamePanel.bot-game-fullscreen .bot-actions button{display:flex!important;visibility:visible!important;width:100%!important;min-width:0!important;min-height:42px!important;justify-content:center!important}
+  #botGamePanel.bot-game-fullscreen #botClock{position:absolute!important;left:63vw!important;right:10.8vw!important;top:8.2vh!important;margin:0!important;text-align:left!important;background:none!important;border:0!important;padding:0!important}
+  #botGamePanel.bot-game-fullscreen #learnFeedback,#botGamePanel.bot-game-fullscreen #botStatus,#botGamePanel.bot-game-fullscreen #botPostGame,#botGamePanel.bot-game-fullscreen #botRatingResult{position:absolute!important;left:63vw!important;right:10.8vw!important;top:9.5vh!important;margin:0!important;max-height:3vh!important;overflow:hidden!important}
+  #botGamePanel.bot-game-fullscreen #botStatus{top:10vh!important}
+  #botGamePanel.bot-game-fullscreen #botPostGame{top:auto!important;bottom:1vh!important}
+  #botGamePanel.bot-game-fullscreen #botRatingResult{top:auto!important;bottom:1vh!important}
+  #botGamePanel.bot-game-fullscreen>button:last-child{position:absolute!important;right:3vw!important;top:2.5vh!important;width:auto!important;min-height:40px!important;margin:0!important}
+  main:has(.play-screen:not(.hidden)){position:fixed!important;inset:0!important;width:100vw!important;height:100dvh!important;max-width:none!important;margin:0!important;padding:0!important;overflow:hidden!important}
+  .play-screen:not(.hidden){display:grid!important;grid-template-columns:minmax(0,min(49vw,calc(100dvh - 52px),760px)) minmax(320px,min(28vw,430px))!important;grid-template-rows:44px minmax(0,1fr) auto auto!important;column-gap:clamp(26px,3vw,46px)!important;row-gap:12px!important;align-items:center!important;justify-content:center!important;width:100vw!important;height:100dvh!important;min-height:0!important;max-width:none!important;margin:0!important;padding:18px 24px!important;overflow:hidden!important;box-sizing:border-box!important}
+  .play-screen:not(.hidden)>.play-top{grid-column:1!important;grid-row:1!important;justify-self:start!important;align-self:center!important}
+  .play-screen:not(.hidden)>.play-homebar{grid-column:2!important;grid-row:1!important;display:flex!important;justify-content:space-between!important;align-items:center!important;width:100%!important;max-width:none!important;margin:0!important}
+  .play-screen:not(.hidden)>.boardwrap{display:contents!important}
+  .play-screen:not(.hidden) .board-area{grid-column:1!important;grid-row:2/5!important;display:grid!important;grid-template-columns:16px minmax(0,1fr)!important;gap:9px!important;width:min(100%,calc(100dvh - 52px))!important;height:min(100%,calc(100dvh - 52px))!important;max-width:none!important;max-height:calc(100dvh - 52px)!important;margin:0 auto!important;align-self:center!important}
+  .play-screen:not(.hidden) .board{width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;aspect-ratio:1!important}
+  .play-screen:not(.hidden) .evalbar{width:16px!important}
+  .play-screen:not(.hidden) .play-task{grid-column:2!important;grid-row:2!important;width:100%!important;max-width:none!important;min-height:0!important;margin:0!important;padding:clamp(14px,2vh,24px)!important;font-size:clamp(17px,1.7vw,21px)!important;align-self:start!important}
+  .play-screen:not(.hidden) .play-controls{grid-column:2!important;grid-row:3!important;width:100%!important;max-width:none!important;margin:0!important;display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px!important}
+  .play-screen:not(.hidden) .play-controls #hintbtn{grid-column:1/-1!important}
+  .play-screen:not(.hidden) .play-controls button{min-width:0!important;min-height:46px!important;padding:8px!important}
+  .play-screen:not(.hidden) .play-status{grid-column:2!important;grid-row:4!important;width:100%!important;max-width:none!important;margin:0!important;align-self:start!important}
+  .play-screen:not(.hidden)>.play-progress{grid-column:2!important;grid-row:4!important;width:100%!important;max-width:none!important;margin:56px 0 0!important;padding:10px 12px!important;align-self:start!important}
+  .play-screen:not(.hidden) .play-progress-head{margin-bottom:6px!important}
+  .play-screen:not(.hidden) .play-progress-grid{gap:7px!important}
+  .play-screen:not(.hidden) .play-progress-item{padding:10px 5px!important}
+  .play-screen:not(.hidden) .engine-line{display:none!important}
+}
+
 </style>
 </head>
 <body>
