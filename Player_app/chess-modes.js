@@ -240,42 +240,34 @@ function releaseEngine(){
   return true;
 }
 function glyph(p){return p?({w:{k:'♔',q:'♕',r:'♖',b:'♗',n:'♘',p:'♙'},b:{k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟'}}[p.color][p.type]):'';}
-function drawBoard(root,g,sel,bottom,onClick){root.__boardClick=onClick;root.__boardBottom=bottom;if(!root.__dragHandlers){root.__dragHandlers=true;root.addEventListener('pointerdown',e=>{const cell=e.target.closest('[data-square]');if(!cell||!root.contains(cell)||e.button!==0)return;root.__dragFrom=cell.dataset.square;root.__dragPointer=e.pointerId;try{root.setPointerCapture(e.pointerId);}catch(_){}cell.classList.add('drag-source');});root.addEventListener('pointerup',e=>{const from=root.__dragFrom;root.__dragFrom=null;root.querySelectorAll('.drag-source').forEach(n=>n.classList.remove('drag-source'));if(!from)return;let under=document.elementFromPoint(e.clientX,e.clientY);const cell=under?.closest?.('[data-square]');const to=cell&&root.contains(cell)?cell.dataset.square:null;if(to&&to!==from){suppressBoardClickUntil=Date.now()+500;root.__dragClickSuppress=true;root.__boardClick?.(from);root.__boardClick?.(to);}});const clear=()=>{root.__dragFrom=null;root.querySelectorAll('.drag-source').forEach(n=>n.classList.remove('drag-source'));};root.addEventListener('pointercancel',clear);root.addEventListener('lostpointercapture',clear);}root.classList.remove('piece-classic','piece-bold','piece-outline','piece-soft');const style=localStorage.getItem('chessforge_piecestyle')||'classic';root.classList.add('piece-'+style);root.innerHTML='';const showLegal=$('legalmoves')?.checked!==false;const rows=g.board();const previewMoves=root.id==='botBoard'?pendingPremove:[];const previewMap=new Map(),previewSources=new Set();if(previewMoves.length){const pg=new Chess(g.fen());for(const q of previewMoves){try{const fields=pg.fen().split(' ');fields[1]=color;pg.load(fields.join(' '));const piece=pg.get(q.from);if(!piece)continue;previewSources.add(q.from);previewMap.set(q.to,{glyph:glyph(piece),distance:Math.abs(q.from.charCodeAt(0)-q.to.charCodeAt(0))+Math.abs(+q.from[1]-+q.to[1])});pg.move({from:q.from,to:q.to,promotion:'q'});}catch(_){}}}for(let y=0;y<8;y++)for(let x=0;x<8;x++){const r=bottom?y:7-y,c=bottom?x:7-x,sq=String.fromCharCode(97+c)+(8-r);let p=rows[r][c];const b=el('button',glyph(p),'online-square '+((r+c)%2===0?'light':'dark'));b.type='button';b.dataset.square=sq;if(previewSources.has(sq)){b.textContent='';b.classList.add('premove-source');}if(previewMap.has(sq)){const mark=previewMap.get(sq);b.textContent=mark.glyph;b.classList.add('premove-target');b.style.setProperty('--premove-tint',(28+Math.min(1,mark.distance/10)*48)+'%');}if(sq===sel)b.classList.add('selected');if(showLegal&&sel&&g.moves({square:sel,verbose:true}).some(m=>m.to===sq))b.classList.add('legal');b.onclick=()=>{if(Date.now()<suppressBoardClickUntil)return;onClick(sq);};root.appendChild(b);}}
+function drawBoard(root,g,sel,bottom,onClick){root.__boardClick=onClick;root.__boardBottom=bottom;if(!root.__dragHandlers){root.__dragHandlers=true;root.addEventListener('pointerdown',e=>{const cell=e.target.closest('[data-square]');if(!cell||!root.contains(cell)||e.button!==0)return;root.__dragFrom=cell.dataset.square;root.__dragPointer=e.pointerId;/* Do not capture the pointer on pointerdown: capture retargets the native click to the board root and breaks square onclick handlers. */cell.classList.add('drag-source');});root.addEventListener('pointerup',e=>{const from=root.__dragFrom;root.__dragFrom=null;root.querySelectorAll('.drag-source').forEach(n=>n.classList.remove('drag-source'));if(!from)return;let under=document.elementFromPoint(e.clientX,e.clientY);const cell=under?.closest?.('[data-square]');const to=cell&&root.contains(cell)?cell.dataset.square:null;if(to&&to!==from){suppressBoardClickUntil=Date.now()+500;root.__dragClickSuppress=true;root.__boardClick?.(from);root.__boardClick?.(to);}});const clear=()=>{root.__dragFrom=null;root.querySelectorAll('.drag-source').forEach(n=>n.classList.remove('drag-source'));};root.addEventListener('pointercancel',clear);root.addEventListener('lostpointercapture',clear);}root.classList.remove('piece-classic','piece-bold','piece-outline','piece-soft');const style=localStorage.getItem('chessforge_piecestyle')||'classic';root.classList.add('piece-'+style);root.innerHTML='';const showLegal=$('legalmoves')?.checked!==false;const rows=g.board();const previewMoves=root.id==='botBoard'?pendingPremove:[];const previewMap=new Map(),previewSources=new Set();if(previewMoves.length){const pg=new Chess(g.fen());for(const q of previewMoves){try{const fields=pg.fen().split(' ');fields[1]=color;pg.load(fields.join(' '));const piece=pg.get(q.from);if(!piece)continue;previewSources.add(q.from);previewMap.set(q.to,{glyph:glyph(piece),distance:Math.abs(q.from.charCodeAt(0)-q.to.charCodeAt(0))+Math.abs(+q.from[1]-+q.to[1])});pg.move({from:q.from,to:q.to,promotion:'q'});}catch(_){}}}for(let y=0;y<8;y++)for(let x=0;x<8;x++){const r=bottom?y:7-y,c=bottom?x:7-x,sq=String.fromCharCode(97+c)+(8-r);let p=rows[r][c];const b=el('button',glyph(p),'online-square '+((r+c)%2===0?'light':'dark'));b.type='button';b.dataset.square=sq;if(previewSources.has(sq)){b.textContent='';b.classList.add('premove-source');}if(previewMap.has(sq)){const mark=previewMap.get(sq);b.textContent=mark.glyph;b.classList.add('premove-target');b.style.setProperty('--premove-tint',(28+Math.min(1,mark.distance/10)*48)+'%');}if(sq===sel)b.classList.add('selected');if(showLegal&&sel&&g.moves({square:sel,verbose:true}).some(m=>m.to===sq))b.classList.add('legal');b.onclick=()=>{if(Date.now()<suppressBoardClickUntil)return;onClick(sq);};root.appendChild(b);}}
 function animateBoardMove(root,from,to,pieceGlyph,redraw){const a=root?.querySelector('[data-square="'+from+'"]')?.getBoundingClientRect();const b=root?.querySelector('[data-square="'+to+'"]')?.getBoundingClientRect();redraw();const target=root?.querySelector('[data-square="'+to+'"]');if(!a||!b||!pieceGlyph||!target?.animate)return;const ghost=el('span',pieceGlyph);Object.assign(ghost.style,{position:'fixed',left:a.left+'px',top:a.top+'px',width:a.width+'px',height:a.height+'px',display:'flex',alignItems:'center',justifyContent:'center',fontSize:getComputedStyle(target).fontSize,lineHeight:'1',pointerEvents:'none',zIndex:'10001',color:'#f8f8f2',textShadow:'0 1px 3px #0008'});const previousOpacity=target.style.opacity;target.style.opacity='0';document.body.appendChild(ghost);const anim=ghost.animate([{transform:'translate(0,0)'},{transform:'translate('+(b.left-a.left)+'px,'+(b.top-a.top)+'px)'}],{duration:320,easing:'cubic-bezier(.16,1,.3,1)'});const cleanup=()=>{target.style.opacity=previousOpacity;ghost.remove();};anim.onfinish=cleanup;anim.oncancel=cleanup;}
 function applyDesktopBotBoardLayout(){
  const panel=$('botGamePanel'),area=panel?.querySelector('.bot-board-area'),board=$('botBoard'),bar=$('botEvalBar');
  if(!panel||!area||!board||!panel.classList.contains('bot-game-fullscreen'))return;
- if(window.innerWidth<1000||window.matchMedia('(pointer:coarse)').matches){
+ if(window.innerWidth<900){
+  panel.style.removeProperty('display');panel.style.removeProperty('grid-template-columns');panel.style.removeProperty('grid-template-rows');
   area.style.cssText='display:grid;grid-template-columns:22px minmax(0,1fr);gap:6px;width:min(100%,560px);margin:auto;align-items:stretch;';
-  board.style.cssText='max-width:560px;margin:auto;';
+  board.style.cssText='width:min(calc(100vw - 42px),calc(100dvh - 330px),560px);aspect-ratio:1;margin:auto;';
   return;
  }
- const boardSize=Math.max(320,Math.floor(Math.min(window.innerHeight-150,window.innerWidth*.62-34,850)));
- area.style.setProperty('position','fixed','important');
- area.style.setProperty('left','3vw','important');
- area.style.setProperty('top','53%','important');
- area.style.setProperty('transform','translateY(-50%)','important');
- area.style.setProperty('display','grid','important');
- area.style.setProperty('grid-template-columns','24px '+boardSize+'px','important');
- area.style.setProperty('grid-template-rows',boardSize+'px','important');
- area.style.setProperty('gap','10px','important');
- area.style.setProperty('width',(boardSize+34)+'px','important');
- area.style.setProperty('height',boardSize+'px','important');
- area.style.setProperty('max-width','none','important');
- area.style.setProperty('min-width','0','important');
- area.style.setProperty('margin','0','important');
- area.style.setProperty('align-items','stretch','important');
- bar?.style.setProperty('width','24px','important');
- bar?.style.setProperty('height',boardSize+'px','important');
- board.style.setProperty('display','grid','important');
- board.style.setProperty('grid-template-columns','repeat(8,minmax(0,1fr))','important');
- board.style.setProperty('grid-template-rows','repeat(8,minmax(0,1fr))','important');
- board.style.setProperty('width',boardSize+'px','important');
- board.style.setProperty('height',boardSize+'px','important');
- board.style.setProperty('max-width','none','important');
- board.style.setProperty('max-height','none','important');
- board.style.setProperty('aspect-ratio','1 / 1','important');
- board.style.setProperty('margin','0','important');
+ const size=Math.max(300,Math.floor(Math.min(window.innerHeight-150,window.innerWidth*.56,760)));
+ panel.style.setProperty('display','grid','important');
+ panel.style.setProperty('grid-template-columns','minmax(0,1fr) minmax(250px,30vw)','important');
+ panel.style.setProperty('grid-template-rows','auto auto minmax(0,1fr)','important');
+ panel.style.setProperty('align-content','center','important');
+ panel.style.setProperty('align-items','center','important');
+ panel.style.setProperty('column-gap','clamp(18px,3vw,42px)','important');
+ panel.style.setProperty('row-gap','8px','important');
+ panel.style.setProperty('overflow','hidden','important');
+ panel.style.setProperty('padding','14px 24px','important');
+ area.style.cssText='display:grid;position:relative;grid-column:1;grid-row:3;grid-template-columns:24px '+size+'px;grid-template-rows:'+size+'px;gap:10px;width:'+(size+34)+'px;height:'+size+'px;max-width:none;margin:auto;align-items:stretch;';
+ bar.style.cssText+=';width:24px;height:'+size+'px;grid-column:1;grid-row:1;';
+ board.style.cssText+=';display:grid;grid-column:2;grid-row:1;width:'+size+'px;height:'+size+'px;max-width:none;max-height:none;aspect-ratio:1;margin:0;grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:repeat(8,minmax(0,1fr));';
+ const place=(selector,row)=>{const node=panel.querySelector(selector);if(node){node.style.setProperty('grid-column','2','important');node.style.setProperty('grid-row',String(row),'important');node.style.setProperty('width','100%','important');node.style.setProperty('max-width','none','important');node.style.setProperty('justify-self','stretch','important');}};
+ place('.bot-arrows',3);place('.bot-actions',4);place('#botClock',5);place('#learnFeedback',6);place('#botPostGame',7);place('#botRatingResult',8);place('#botStatus',9);
+ const exit=panel.querySelector(':scope > button:last-child');if(exit){exit.style.setProperty('grid-column','2','important');exit.style.setProperty('grid-row','10','important');exit.style.setProperty('justify-self','stretch','important');exit.style.setProperty('width','100%','important');}
+ const moves=$('botMoves');if(moves){moves.style.setProperty('grid-column','2','important');moves.style.setProperty('grid-row','2','important');}
 }
 window.addEventListener('resize',()=>requestAnimationFrame(applyDesktopBotBoardLayout));
 function render(){botReviewPly=game.history().length;drawBoard($('botBoard'),game,selected,color==='w',clickSquare);if($('botCancelPremove'))$('botCancelPremove').disabled=!pendingPremove.length;$('botTurn').textContent=game.game_over()?'Game finished':game.turn()===color?'Your turn':(window.__botName||'Bot')+' is thinking…';const h=game.history();$('botMoves').textContent=h.map((m,i)=>(i%2===0?(Math.floor(i/2)+1)+'. ':'')+m).join(' ');$('botUndo').disabled=h.length<2;$('botHint').disabled=busy||game.turn()!==color||game.game_over();$('botMoveList').innerHTML='';h.forEach((m,i)=>{const b=el('button',(Math.floor(i/2)+1)+(i%2?'… ':' . ')+m,'bot-move-item');b.onclick=()=>showBotMove(i+1);$('botMoveList').append(b);});$('botMoveCount').textContent=h.length+' half-moves';}
