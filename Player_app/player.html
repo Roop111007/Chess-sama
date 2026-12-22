@@ -400,7 +400,9 @@ body.settings-screen-active{overflow:hidden}
   #puzzlesHome .home-hero { grid-column:1/-1; padding:8px 0 2px; }
   #puzzlesHome .continue-button { max-width:420px; min-height:56px; align-self:flex-start; }
   #puzzlesHome .progress-panel { grid-column:1; margin:0; }
+  #puzzlesHome .daily-challenge { grid-column:2; grid-row:2; margin:0; align-self:stretch; }
   #puzzlesHome .difficulty-panel { grid-column:1; grid-row:3; margin:0; padding:0; }
+  #puzzlesHome .creator-actions { grid-column:1/-1; }
   #puzzlesHome .apk-download-wrap { grid-column:2; grid-row:2; margin:0; align-self:stretch; display:flex; flex-direction:column; justify-content:center; }
   #puzzlesHome .apk-download { max-width:none; }
   #puzzlesHome .settings-panel { grid-column:2; grid-row:3; }
@@ -2698,7 +2700,8 @@ async function finishPuzzle() {
   $('nextbtn').disabled = false;
 
   try {
-    if (!usedSolution) {
+    const dailyAlreadyCounted=activePuzzleMode==='daily'&&readLocalJson(DAILY_RECORD_KEY,{}).lastCompleted===localDayKey();
+    if (!usedSolution && !dailyAlreadyCounted) {
       stats.solved = (stats.solved || 0) + 1;
       stats.streak = (stats.streak || 0) + 1;
       stats.best = Math.max(stats.best || 0, stats.streak);
