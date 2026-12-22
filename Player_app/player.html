@@ -1636,6 +1636,8 @@ let pieceStyle = 'classic';
 let stats = { solved: 0, mistakes: 0, streak: 0, best: 0 };
 let activePuzzleMode = 'standard';
 let libraryMode = 'saved';
+let rushSession = null;
+let rushInterval = null;
 let currentLevel = 'Easy';
 let currentPuzzle = null;
 let currentPuzzleNumber = 0;
@@ -2115,6 +2117,74 @@ async function startDailyChallenge(){
   finally{button.disabled=false;}
 }
 
+const RUSH_BEST_KEY='chesssama_rush_best_v1';
+const RUSH_DURATION_MS=180000;
+function getRushBestScore(){
+  const value=Number(localStorage.getItem(RUSH_BEST_KEY)||0);
+  return Number.isFinite(value)?Math.max(0,value):0;
+}
+function updateRushHomeBest(){
+  const node=$('rushHomeBest');if(node)node.textContent=String(getRushBestScore());
+}
+function updateRushHud(){
+  const session=rushSession;if(!session?.active)return;
+  const remaining=Math.max(0,session.endsAt-Date.now());
+  const seconds=Math.ceil(remaining/1000);
+  $('rushTime').textContent=Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0');
+  $('rushScore').textContent=String(session.score);
+  $('rushLives').textContent=session.lives+'/3';
+  if(remaining<=0)endPuzzleRush('Time is up.');
+}
+async function chooseRushPuzzle(score){
+  const topLevel=Math.min(LEVELS.length-1,Math.floor(Math.max(0,score)/4));
+  const candidates=LEVELS.slice(0,topLevel+1);
+  const available=await Promise.all(candidates.map(async level=>({level,count:await countLevel(level)})));
+  const choices=available.filter(x=>x.count>0);
+  if(!choices.length)throw new Error('No puzzles are available yet. Let the puzzle collection finish loading.');
+  const selected=choices[Math.floor(Math.random()*choices.length)];
+  const index=Math.floor(Math.random()*selected.count);
+  const rows=await getLevelPage(selected.level,Math.floor(index/PAGE_SIZE));
+  const puzzle=rows[index%PAGE_SIZE];
+  if(!puzzle)throw new Error('Could not load the next puzzle. Please try again.');
+  return {puzzle,number:index+1,level:selected.level};
+}
+async function loadNextRushPuzzle(session=rushSession){
+  if(!session?.active||rushSession!==session)return;
+  try{
+    const pick=await chooseRushPuzzle(session.score);
+    if(!session.active||rushSession!==session)return;
+    currentLevel=pick.level;
+    openPuzzle(pick.puzzle,pick.number,'rush');
+  }catch(error){
+    if(rushSession===session&&session.active)endPuzzleRush(error.message||'Puzzle Rush could not continue.');
+  }
+}
+function endPuzzleRush(reason){
+  const session=rushSession;if(!session||!session.active)return;
+  session.active=false;
+  if(rushInterval){clearInterval(rushInterval);rushInterval=null;}
+  const best=Math.max(getRushBestScore(),session.score);
+  try{localStorage.setItem(RUSH_BEST_KEY,String(best));}catch(_){}
+  $('rushFinalScore').textContent=String(session.score);
+  $('rushFinalBest').textContent=String(best);
+  $('rushResultReason').textContent=(reason||'Session complete')+' Difficulty increased every four solved puzzles.';
+  activePuzzleMode='rushFinished';
+  cancelPuzzle();
+  updateRushHomeBest();
+  show('rushResults');
+}
+function startPuzzleRush(){
+  if(rushInterval){clearInterval(rushInterval);rushInterval=null;}
+  rushSession={score:0,lives:3,endsAt:Date.now()+RUSH_DURATION_MS,active:true};
+  $('rushResults').classList.add('hidden');
+  $('puzzlesTab').classList.add('active');
+  $('matchTab').classList.remove('active');$('botTab').classList.remove('active');$('downloadTab').classList.remove('active');
+  $('botHome').classList.add('hidden');$('matchHome').classList.add('hidden');$('puzzlesHome').classList.remove('hidden');
+  rushInterval=setInterval(updateRushHud,250);
+  updateRushHud();
+  void loadNextRushPuzzle(rushSession);
+}
+
 /* =====================================================================
  *  UI: Home
  * ===================================================================== */
@@ -2158,6 +2228,7 @@ function drawStats() {
   $('playtotalstats').textContent = total ? `${total} attempts` : 'Start your first puzzle';
   renderWeeklyActivity();
   renderDailyChallenge();
+  updateRushHomeBest();
 }
 
 /* =====================================================================
@@ -2517,7 +2588,15 @@ function openPuzzle(p, num, mode='standard') {
 
   const themes = getThemes(p);
   $('puzzlelabel').textContent = `${p.level || currentLevel} · Puzzle ${currentPuzzleNumber}`;
-  $('playcount').textContent = `Puzzle ${currentPuzzleNumber}`;
+  const rushing=activePuzzleMode==='rush';
+  $('playcount').textContent = rushing?'Rush · '+((rushSession?.score||0)+1):`Puzzle ${currentPuzzleNumber}`;
+  $('playcount').classList.toggle('hidden',rushing);
+  $('rushHud').classList.toggle('hidden',!rushing);
+  $('savePuzzleBtn').classList.toggle('hidden',rushing);
+  $('hintbtn').classList.toggle('hidden',rushing);
+  $('resetbtn').classList.toggle('hidden',rushing);
+  $('playhome').textContent=rushing?'← End rush':'← Home';
+  if(rushing)updateRushHud();
   $('rating').textContent = `Lichess rating: ${p.rating || p.difficultyScore || '—'}`;
   const mateT = themes.find(t => /^mateIn\d+$/.test(t));
   $('tasktitle').textContent = mateT ? 'Mate in ' + mateT.slice(6) : (themes.includes('mate') ? 'Find the mate' : 'Find the best move');
@@ -2677,6 +2756,10 @@ function tryPlayerMove(cands, selectedPromotion) {
 
   if (!ok) {
     rememberMissedPuzzle();
+    if(activePuzzleMode==='rush'&&rushSession?.active){
+      rushSession.lives=Math.max(0,rushSession.lives-1);
+      updateRushHud();
+    }
     stats.mistakes = (stats.mistakes || 0) + 1;
     stats.streak = 0;
     putMeta('stats', stats).catch(() => {});
@@ -2700,6 +2783,9 @@ function tryPlayerMove(cands, selectedPromotion) {
       selected = -1;
       hintTargets = new Set();
       renderBoard();
+      if(activePuzzleMode==='rush'&&rushSession?.active&&rushSession.lives<=0){
+        endPuzzleRush('You used all three chances.');return;
+      }
       setStatus('Your move — try another move.');
       requestAnalysis();
     }, 1400);
@@ -2774,6 +2860,13 @@ async function finishPuzzle() {
       clearMissedPuzzle(currentPuzzle);
     }
     if(activePuzzleMode==='daily')completeDailyChallenge();
+    if(activePuzzleMode==='rush'&&rushSession?.active){
+      const session=rushSession;session.score++;updateRushHud();
+      $('nextbtn').disabled=true;
+      setStatus('Correct — loading the next position…','var(--accent)');
+      setTimeout(()=>loadNextRushPuzzle(session),520);
+      return;
+    }
     if(activePuzzleMode==='standard'){
       const prog = Number(await getMeta('progress_' + currentLevel) || 0);
       const nextProgress = Math.max(prog, currentPuzzleNumber);
@@ -2790,6 +2883,7 @@ async function finishPuzzle() {
 function advanceFromPuzzle(){
   if(activePuzzleMode==='daily'){show('home');$('puzzlesHome').classList.remove('hidden');return;}
   if(activePuzzleMode==='saved'){openPuzzleLibrary(libraryMode);return;}
+  if(activePuzzleMode==='rush'){void loadNextRushPuzzle();return;}
   openNextPuzzle();
 }
 async function openNextPuzzle() {
@@ -2823,7 +2917,10 @@ const saveSetting = (k, v) => { try { localStorage.setItem('chessforge_' + k, v)
  *  Event bindings
  * ===================================================================== */
 $('backhome').onclick = () => show('home');
-$('playhome').onclick = () => { cancelPuzzle(); show('home'); };
+$('playhome').onclick = () => {
+  if(activePuzzleMode==='rush'&&rushSession?.active){endPuzzleRush('You ended the sprint.');return;}
+  cancelPuzzle();show('home');$('puzzlesHome').classList.remove('hidden');
+};
 let settingsOriginalParent=null,settingsOriginalNext=null;
 function openSettingsScreen(){
   const panel=$('settingsPanel');
@@ -2873,6 +2970,9 @@ $('flip').onclick = () => { flipped = !flipped; renderBoard(); };
 $('resetbtn').onclick = () => { if (currentPuzzle) openPuzzle(currentPuzzle, currentPuzzleNumber,activePuzzleMode); };
 $('savePuzzleBtn').onclick = toggleSavedPuzzle;
 $('startDailyChallenge').onclick = () => startDailyChallenge();
+$('startPuzzleRush').onclick = startPuzzleRush;
+$('rushPlayAgain').onclick = startPuzzleRush;
+$('rushResultHome').onclick = () => returnToPuzzleHome();
 $('openPuzzleLibrary').onclick = () => openPuzzleLibrary('saved');
 $('savedBack').onclick = () => returnToPuzzleHome();
 $('librarySavedTab').onclick = () => openPuzzleLibrary('saved');
