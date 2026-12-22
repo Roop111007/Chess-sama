@@ -23,7 +23,7 @@ function failEngine(reason, sourceWorker){
 }
 function initEngine(){
   if(worker||engineFailed)return;
-  const js=new URL('./stockfish/stockfish-19-single.js',location.href).href;
+  const js=new URL('./stockfish/stockfish-19-lite-single.js',location.href).href;
   status('Loading Stockfish engine…');
   let instance=null;
   try{
