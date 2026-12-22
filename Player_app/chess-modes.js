@@ -279,13 +279,13 @@ function applyDesktopBotBoardLayout(){
 }
 window.addEventListener('resize',()=>requestAnimationFrame(applyDesktopBotBoardLayout));
 function render(){botReviewPly=game.history().length;drawBoard($('botBoard'),game,selected,color==='w',clickSquare);if($('botCancelPremove'))$('botCancelPremove').disabled=!pendingPremove.length;$('botTurn').textContent=game.game_over()?'Game finished':game.turn()===color?'Your turn':(window.__botName||'Bot')+' is thinking…';const h=game.history();$('botMoves').textContent=h.map((m,i)=>(i%2===0?(Math.floor(i/2)+1)+'. ':'')+m).join(' ');$('botUndo').disabled=h.length<2;$('botHint').disabled=busy||game.turn()!==color||game.game_over();$('botMoveList').innerHTML='';h.forEach((m,i)=>{const b=el('button',(Math.floor(i/2)+1)+(i%2?'… ':' . ')+m,'bot-move-item');b.onclick=()=>showBotMove(i+1);$('botMoveList').append(b);});$('botMoveCount').textContent=h.length+' half-moves';}
-async function setMyTurn(board){
+function setMyTurn(board){
  const f=board.fen().split(' ');
  f[1]=color;
  f[3]='-'; // clear en passant
  board.load(f.join(' '));
 }
-function clickSquare(sq){
+async function clickSquare(sq){
  if(!game||game.game_over()||botReviewPly<game.history().length)return;
  if(busy&&game.turn()===color)return;
  const p=game.get(sq);
