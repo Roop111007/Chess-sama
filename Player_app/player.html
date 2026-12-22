@@ -3035,12 +3035,7 @@ $('downloadTab').onclick=()=>{
   ['puzzlesTab','matchTab','botTab'].forEach(id=>$(id).classList.remove('active'));
   $('downloadTab').classList.add('active');
 };
-$('botTab').addEventListener('click',()=>{
-  show('home');
-  $('matchHome').classList.add('hidden');$('puzzlesHome').classList.add('hidden');
-  $('botHome').classList.remove('hidden');
-  $('downloadTab').classList.remove('active');
-});
+// Bot navigation is owned by chess-modes.js, which also reveals the dynamically-created bot setup panel.
 
 async function init() {
   loadSettings();
