@@ -2957,13 +2957,13 @@ async function loadCommunityPuzzles(){
 async function publishCommunityPuzzle(){
   const title=$('communityTitle').value.trim();
   const fen=$('communityFen').value.trim();
-  const moves=$('communityMoves').value.trim().split(/\\s+/).filter(Boolean);
+  const moves=$('communityMoves').value.trim().split(/\s+/).filter(Boolean);
   const status=$('createPuzzleStatus');
   try{
     if(title.length<3||title.length>60)throw new Error('Title must be 3–60 characters.');
     if(moves.length<2||moves.length>60)throw new Error('Enter between 2 and 60 solution moves.');
     const validator=new Chess();
-    if(!validator.load(fen))throw new Error('The FEN position is invalid.');
+    try{validator.load(fen);}catch(_){throw new Error('The FEN position is invalid.');}
     for(let i=0;i<moves.length;i++){
       const uci=moves[i];
       if(!/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(uci))throw new Error('Move '+(i+1)+' is not valid UCI notation: '+uci);
