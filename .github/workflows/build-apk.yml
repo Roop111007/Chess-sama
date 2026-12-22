@@ -38,6 +38,9 @@ jobs:
           # current packages required by the Android build.
           packages: platform-tools platforms;android-36 build-tools;36.0.0
 
+      - name: Download full Stockfish 19.0.2
+        run: bash scripts/prepare-stockfish.sh
+
       - name: Prepare web app for Android
         run: |
           test -f Player_app/player.html
