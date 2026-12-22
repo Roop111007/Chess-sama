@@ -1,31 +1,50 @@
-# ♞ playmychess (Chess-sama)
+# Chess-sama
 
-A free, offline-ready chess puzzle trainer built for the web.
+Chess-sama is a browser-based chess training and play project. It combines a local puzzle trainer with Stockfish-powered bot games and online multiplayer.
 
-**Play online:** [https://playmychess.vercel.app/](https://playmychess.vercel.app/)
+**Play:** https://playmychess.vercel.app/
 
-## Features
+## What is included
 
-- **5 Difficulty Levels:** Progress through puzzles ranging from Easy (below 1200) to Unbeatable (2400+).
-- **Built-in Stockfish Engine:** Live evaluation bar and on-demand engine hints powered by Stockfish in the browser.
-- **Offline Support:** Downloads and caches puzzle batches locally using IndexedDB so you can keep training without an internet connection.
-- **Progress Tracking:** Tracks solved puzzles, current streak, best streak, and accuracy.
-- **Customisable Board:** Switch between Classic, Forest, Midnight, and Wood board themes, plus four piece styles.
+- **Tactical training:** Puzzle sets organised by difficulty, with progress tracking, hints and local progress storage.
+- **Bot games:** Play against configurable Stockfish opponents.
+- **Online matches:** Matchmaking and private rooms, with player accounts and usernames.
+- **Community puzzles:** Publish and solve puzzles shared by other Chess-sama players.
+- **Offline support:** Puzzle data is cached locally for training when a network connection is unavailable.
+- **Board preferences:** Multiple board themes, piece styles and gameplay settings.
+- **Android build:** The web app can also be packaged for Android. The current APK is distributed through the website's Android app tab.
 
-## Difficulty Tiers
+## Project layout
 
-| Level | Rating Range |
-| :--- | :--- |
-| Easy | Below 1200 |
-| Medium | 1200–1599 |
-| Hard | 1600–1999 |
-| Tough | 2000–2399 |
-| Unbeatable | 2400+ |
+| Path | Purpose |
+| --- | --- |
+| `Player_app/player.html` | Main application UI and puzzle/gameplay logic |
+| `Player_app/chess-modes.js` | Bot mode, game review and related chess UI |
+| `Player_app/puzzles-pack.js` | Puzzle pack bootstrap |
+| `Player_app/Data/` | Puzzle data |
+| `Player_app/stockfish/` | Stockfish engine assets |
+| `Player_app/sw.js` | Service worker and offline caching |
+| `supabase/` | Backend configuration and database migrations |
 
-## Run Locally
+## Run locally
 
-Because browsers block puzzle data and Stockfish Web Workers over `file://`, serve the `Player_app` folder using a local server:
+A local HTTP server is required; opening the HTML file directly with `file://` prevents browser workers and data loading from working correctly.
 
 ```bash
 cd Player_app
 python3 -m http.server 8080
+```
+
+Then open http://localhost:8080/player.html.
+
+## Backend
+
+Online accounts, matchmaking and community puzzles use Supabase. The browser uses a publishable client key; database access is controlled by Supabase Row Level Security policies. Never put a Supabase service-role key or other server secret in browser code.
+
+## Development notes
+
+The project is actively developed. Test changes on both mobile and desktop, especially chessboard input, promotion, bot turns, online match state and puzzle completion. Report reproducible bugs with the device/browser, steps to reproduce and expected versus actual behaviour.
+
+## Third-party software
+
+See [Player_app/THIRD_PARTY_NOTICES.txt](Player_app/THIRD_PARTY_NOTICES.txt) for third-party notices and licensing information.
