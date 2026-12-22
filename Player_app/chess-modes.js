@@ -23,8 +23,8 @@ function failEngine(reason, sourceWorker){
 }
 function initEngine(){
   if(worker||engineFailed)return;
-  const js=new URL('./stockfish/stockfish-19-lite-single.js',location.href).href;
-  const wasm=new URL('./stockfish/stockfish-19-lite-single.wasm',location.href).href;
+  const js=new URL('./stockfish/stockfish-19-single.js',location.href).href;
+  const wasm=new URL('./stockfish/stockfish-19-single.wasm',location.href).href;
   status('Loading Stockfish engine…');
   let instance=null;
   try{
@@ -32,7 +32,7 @@ function initEngine(){
     worker=instance;
     startupTimer=setTimeout(()=>{
       if(worker===instance&&!ready)failEngine('Stockfish did not finish loading. The bot will use legal moves until the page is reloaded.',instance);
-    },15000);
+    },60000);
     instance.onmessage=e=>{
       if(worker!==instance)return;
       const line=String(e.data||'');
