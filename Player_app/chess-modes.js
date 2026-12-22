@@ -278,7 +278,7 @@ function applyDesktopBotBoardLayout(){
  set(exit,'position:static;display:flex;width:100%;min-width:0;min-height:38px;margin:0;justify-content:center;');
 }
 window.addEventListener('resize',()=>requestAnimationFrame(applyDesktopBotBoardLayout));
-document.addEventListener('pointerdown',e=>{const panel=$('botGamePanel'),board=$('botBoard');if(!pendingPremove.length||!panel||panel.classList.contains('hidden'))return;pendingPremove=[];selected=null;if(!board?.contains(e.target))render();$('learnFeedback').textContent='Premove queue cancelled.';},{capture:true});
+document.addEventListener('pointerdown',e=>{const panel=$('botGamePanel'),board=$('botBoard');if(!pendingPremove.length||!panel||panel.classList.contains('hidden'))return;pendingPremove=[];selected=null;render();$('learnFeedback').textContent='Premove queue cancelled.';},{capture:true});
 function render(){botReviewPly=game.history().length;drawBoard($('botBoard'),game,selected,color==='w',clickSquare);$('botTurn').textContent=game.game_over()?'Game finished':game.turn()===color?'Your turn':(window.__botName||'Bot')+' is thinking…';const h=game.history();$('botMoves').textContent=h.map((m,i)=>(i%2===0?(Math.floor(i/2)+1)+'. ':'')+m).join(' ');$('botUndo').disabled=h.length<2;$('botHint').disabled=busy||game.turn()!==color||game.game_over();$('botMoveList').innerHTML='';h.forEach((m,i)=>{const b=el('button',(Math.floor(i/2)+1)+(i%2?'… ':' . ')+m,'bot-move-item');b.onclick=()=>showBotMove(i+1);$('botMoveList').append(b);});$('botMoveCount').textContent=h.length+' half-moves';}
 function setMyTurn(board){
  const f=board.fen().split(' ');
