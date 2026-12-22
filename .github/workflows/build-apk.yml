@@ -1,4 +1,4 @@
-name: Build Chess-sama APK
+name: Build Chess-sama Release APK
 
 on:
   workflow_dispatch:
@@ -15,7 +15,7 @@ permissions:
 
 jobs:
   build-apk:
-    name: Build Android APK
+    name: Build signed Android release APK
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
@@ -35,9 +35,26 @@ jobs:
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
         with:
-          # The legacy "tools" SDK package no longer exists. Install only
-          # current packages required by the Android build.
           packages: platform-tools platforms;android-36 build-tools;36.0.0
+
+      - name: Verify release signing secrets
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          test -n "$KEYSTORE" || (echo "::error::Add ANDROID_KEYSTORE_BASE64 in GitHub Actions secrets." && exit 1)
+          test -n "$STORE_PASSWORD" || (echo "::error::Add ANDROID_KEYSTORE_PASSWORD in GitHub Actions secrets." && exit 1)
+          test -n "$KEY_ALIAS" || (echo "::error::Add ANDROID_KEY_ALIAS in GitHub Actions secrets." && exit 1)
+          test -n "$KEY_PASSWORD" || (echo "::error::Add ANDROID_KEY_PASSWORD in GitHub Actions secrets." && exit 1)
+
+      - name: Restore release signing key
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          echo "$KEYSTORE" | base64 --decode > "$RUNNER_TEMP/chess-sama-release.jks"
+          test -s "$RUNNER_TEMP/chess-sama-release.jks"
 
       - name: Download full Stockfish 19.0.2
         run: bash scripts/prepare-stockfish.sh
@@ -59,19 +76,17 @@ jobs:
           EOF
           npx cap add android
 
-          # Install the custom Chess-sama SVG as correctly sized Android launcher PNGs.
           python -m pip install --quiet cairosvg
           python - <<'PY'
           from pathlib import Path
           import shutil
           import xml.etree.ElementTree as ET
+          import cairosvg
 
           source = Path("Player_app/icons/chess-sama-icon.svg")
-          print(f"Launcher icon: {source.resolve()}")
           if not source.is_file() or source.stat().st_size == 0:
               raise SystemExit(f"Launcher icon is missing or empty: {source}")
 
-          import cairosvg
           res_root = Path("android/app/src/main/res")
           sizes = {"mdpi": 48, "hdpi": 72, "xhdpi": 96, "xxhdpi": 144, "xxxhdpi": 192}
           for density, size in sizes.items():
@@ -99,9 +114,7 @@ jobs:
           values = res_root / "values"
           values.mkdir(parents=True, exist_ok=True)
           (values / "ic_launcher_background.xml").write_text("""<?xml version="1.0" encoding="utf-8"?>
-          <resources>
-            <color name="ic_launcher_background">#0B1220</color>
-          </resources>
+          <resources><color name="ic_launcher_background">#0B1220</color></resources>
           """, encoding="utf-8")
 
           manifest = Path("android/app/src/main/AndroidManifest.xml")
@@ -115,19 +128,66 @@ jobs:
           app.set(f"{{{android_ns}}}icon", "@mipmap/ic_launcher")
           app.set(f"{{{android_ns}}}roundIcon", "@mipmap/ic_launcher_round")
           tree.write(manifest, encoding="utf-8", xml_declaration=True)
-          print("Launcher icon resources and manifest configured successfully.")
           PY
 
-      - name: Build debug APK
+      - name: Configure Android release signing
+        env:
+          STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import os, re
+          path = Path("android/app/build.gradle")
+          if not path.exists():
+              raise SystemExit("Expected Capacitor Android Gradle file was not generated.")
+          source = path.read_text()
+          if "signingConfigs" in source and "chessSamaRelease" in source:
+              raise SystemExit("Release signing configuration already exists; refusing to duplicate it.")
+          block = """
+              signingConfigs {
+                  chessSamaRelease {
+                      storeFile file(System.getenv("RUNNER_TEMP") + "/chess-sama-release.jks")
+                      storePassword System.getenv("STORE_PASSWORD")
+                      keyAlias System.getenv("KEY_ALIAS")
+                      keyPassword System.getenv("KEY_PASSWORD")
+                  }
+              }
+          """
+          match = re.search(r"(?m)^\s*buildTypes\s*\{", source)
+          if not match:
+              raise SystemExit("Could not find buildTypes block in generated app/build.gradle.")
+          source = source[:match.start()] + block + "\n" + source[match.start():]
+          release = re.search(r"(?s)(release\s*\{)(.*?)(\n\s*\})", source)
+          if not release:
+              raise SystemExit("Could not find release build type in generated app/build.gradle.")
+          body = release.group(2)
+          body += "\n            signingConfig signingConfigs.chessSamaRelease\n"
+          source = source[:release.start(2)] + body + source[release.end(2):]
+          path.write_text(source)
+          PY
+
+      - name: Build signed release APK
+        env:
+          STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           cd android
           chmod +x gradlew
-          ./gradlew assembleDebug
+          ./gradlew assembleRelease
 
-      - name: Upload APK
+      - name: Verify APK signature
+        run: |
+          APK="android/app/build/outputs/apk/release/app-release.apk"
+          test -s "$APK"
+          apksigner verify --verbose "$APK"
+
+      - name: Upload signed release APK
         uses: actions/upload-artifact@v4
         with:
-          name: Chess-sama-Android-APK
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: Chess-sama-release-APK
+          path: android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 30
