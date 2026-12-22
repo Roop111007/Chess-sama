@@ -1849,7 +1849,7 @@ function initStockfish() {
     // explicitly in the hash so it always resolves, whatever the page URL is.
     const js = new URL('./stockfish/stockfish-19-single.js', location.href).href;
     const wasm = new URL('./stockfish/stockfish-19-single.wasm', location.href).href;
-    engineWorker = new Worker(js + '#' + encodeURIComponent(wasm));
+    engineWorker = new Worker(js);
   } catch (e) {
     showEngineLine('Engine failed to start: ' + (e.message || e));
     return;
