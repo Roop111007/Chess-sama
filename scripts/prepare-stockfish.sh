@@ -22,7 +22,7 @@ test -s "${DEST}/stockfish-19-lite-single.wasm"
 
 WASM_SIZE=$(wc -c < "${DEST}/stockfish-19-lite-single.wasm" | tr -d ' ')
 if [ "${WASM_SIZE}" -lt 1000000 ]; then
-  echo "Full Stockfish WASM is unexpectedly small (${WASM_SIZE} bytes); refusing to build with Lite or a truncated file."
+  echo "Lite Stockfish WASM is unexpectedly small (${WASM_SIZE} bytes); refusing to build with a missing or truncated file."
   exit 1
 fi
 
