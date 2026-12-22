@@ -2,7 +2,7 @@
   "id": "./",
   "name": "Chess-sama",
   "short_name": "Chess-sama",
-  "description": "Chess-sama puzzle player with monthly Basic puzzle unlocks and full-library membership access.",
+  "description": "Chess-sama: train with daily chess challenges, 70,000+ puzzles, saved positions, game analysis and online play.",
   "start_url": "./player.html",
   "scope": "./",
   "display": "standalone",
