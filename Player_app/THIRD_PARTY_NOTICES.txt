@@ -1,8 +1,10 @@
 Chess-sama third-party notices
 
-Stockfish.js 19 (Lite, single-threaded WebAssembly)
-- Bundled in the stockfish/ folder (stockfish-19-lite-single.js and .wasm) and served from the
-  same origin, so no CDN is required.
+Stockfish.js 19.0.2 (Full, single-threaded WebAssembly)
+- The full engine files (stockfish-19-single.js and stockfish-19-single.wasm) are fetched from the
+  official nmrugg/stockfish.js v19.0.2 release during Vercel and Android builds.
+- The full neural network is included; the single-threaded build avoids SharedArrayBuffer and
+  cross-origin-isolation requirements.
 - Used for chess position analysis and move hints.
 - Upstream source: https://github.com/nmrugg/stockfish.js
 - Package: https://www.npmjs.com/package/stockfish
