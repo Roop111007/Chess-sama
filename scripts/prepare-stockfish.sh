@@ -7,6 +7,9 @@ BASE_URL="https://github.com/nmrugg/stockfish.js/releases/download/v${VERSION}"
 DEST="Player_app/stockfish"
 mkdir -p "${DEST}"
 
+# Remove the superseded Lite engine so builds cannot accidentally ship both variants.
+rm -f "${DEST}/stockfish-19-lite-single.js" "${DEST}/stockfish-19-lite-single.wasm"
+
 curl --fail --location --retry 3 --retry-all-errors \
   "${BASE_URL}/stockfish-19-single.js" \
   --output "${DEST}/stockfish-19-single.js"
