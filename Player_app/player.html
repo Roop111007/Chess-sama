@@ -146,7 +146,7 @@ body:has(.play-screen:not(.hidden)) .app-header{display:none}
 .continue-button{width:100%;min-height:58px;font-size:19px}.home-hero #resumeinfo,.home-hero #packstatus{text-align:center;margin:0}
 .progress-panel{margin:0}.difficulty-panel{margin-top:auto;padding:4px 0 16px}.difficulty-panel h2{margin:0 0 12px}.choose-button{width:100%;min-height:56px;font-weight:800;font-size:18px}.home-hero #resumeinfo,.home-hero #packstatus{display:none}
 .levelgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:0}.level{min-height:76px;padding:14px}
-.apk-download-wrap{margin:0 0 16px;text-align:center}.apk-download{display:block;width:100%;max-width:600px;margin:0 auto;padding:15px 18px;border-radius:12px;background:var(--accent);color:#092019;text-decoration:none;font-weight:850;text-align:center;border:0}.apk-download:active{transform:scale(.985)}.apk-download-wrap p{margin:6px 0 0}
+.apk-download-wrap{margin:18px 0 0;text-align:center}.apk-download{display:block;width:100%;max-width:600px;margin:0 auto;padding:15px 18px;border-radius:12px;background:var(--accent);color:#092019;text-decoration:none;font-weight:850;text-align:center;border:0}.apk-download:active{transform:scale(.985)}.apk-download-wrap p{margin:6px 0 0}.creator-actions{display:grid;grid-template-columns:1fr;gap:10px;margin:0 0 16px}.creator-actions .choose-button{margin:0}.community-panel{max-width:760px;margin:0 auto}.community-panel input,.community-panel textarea{width:100%;margin:6px 0 14px;box-sizing:border-box}.community-panel textarea{resize:vertical;min-height:82px}.community-label{display:block;font-weight:800;margin-top:8px}.community-list{display:grid;gap:10px;margin-top:14px}.community-puzzle-card{padding:14px;border:1px solid #ffffff24;border-radius:14px;background:#17263b;display:flex;align-items:center;justify-content:space-between;gap:12px}.community-puzzle-card strong{display:block;overflow-wrap:anywhere}.community-puzzle-card .small{margin-top:4px}.community-puzzle-card button{flex-shrink:0}@media(max-width:520px){.home-tabs{gap:4px;padding:4px}.home-tab{font-size:12px;padding:8px 4px;min-width:0}.community-puzzle-card{align-items:flex-start;flex-direction:column}.community-puzzle-card button{width:100%}}
 .settings-panel{margin-top:0}.settings-panel .row{align-items:flex-start;flex-direction:column}
 .play-screen{width:100%;max-width:none;min-height:100dvh;margin:0;padding:10px 12px 18px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:10px}
 main:has(.play-screen:not(.hidden)){max-width:none;margin:0;padding:0}
@@ -917,7 +917,7 @@ body.settings-screen-active{overflow:hidden}
       then visit <code>http://localhost:8080</code>
     </div>
 
-    <nav class="home-tabs" aria-label="Main sections"><button type="button" class="home-tab active" id="puzzlesTab">♟ Puzzles</button><button type="button" class="home-tab" id="matchTab">⚔ Match</button><button type="button" class="home-tab" id="botTab">🤖 Bot</button></nav>
+    <nav class="home-tabs" aria-label="Main sections"><button type="button" class="home-tab active" id="puzzlesTab">♟ Puzzles</button><button type="button" class="home-tab" id="matchTab">⚔ Match</button><button type="button" class="home-tab" id="botTab">🤖 Bot</button><button type="button" class="home-tab" id="downloadTab">⬇ APK</button></nav>
     <div id="botHome" class="hidden"></div>
     <div id="puzzlesHome">
     <div class="home-hero">
@@ -935,7 +935,7 @@ body.settings-screen-active{overflow:hidden}
       </div>
     </div>
     <div class="difficulty-panel"><button id="chooseDifficulty" class="choose-button">Choose difficulty</button><div class="levelgrid hidden" id="levelgrid"></div></div>
-    <div class="apk-download-wrap"><a class="apk-download" id="chess-sama-apk-download" href="https://github.com/Roop111007/Chess-sama/releases/download/v1.0/Chess-sama.apk" download>⬇ Download Chess-sama Android App</a><p class="small muted">Android APK · Version 1.0</p></div>
+    <div class="creator-actions"><button class="choose-button" id="openCreatePuzzle">✚ Create a puzzle</button><button class="choose-button" id="openCommunityPuzzles">♟ Play user-created puzzles</button></div>
     <div id="settingsPanel" class="panel settings-panel hidden">
       <div class="bar"><h2>Settings</h2><button id="closeSettings" class="ghost" aria-label="Close settings">✕</button></div>
       <div class="row">
@@ -987,6 +987,40 @@ body.settings-screen-active{overflow:hidden}
         </section>
       </div>
     </section>
+  </section>
+
+  <section id="createPuzzleHome" class="hidden">
+    <div class="panel community-panel">
+      <div class="bar"><div><button class="ghost" id="createPuzzleBack">← Home</button><h2 style="display:inline-block;margin-left:8px">Create a puzzle</h2></div></div>
+      <p class="small muted">Share a chess position and its full solution with the Chess-sama community.</p>
+      <label class="community-label" for="communityTitle">Puzzle title</label>
+      <input id="communityTitle" maxlength="60" placeholder="e.g. Find the winning tactic">
+      <label class="community-label" for="communityFen">Starting position (FEN)</label>
+      <textarea id="communityFen" rows="3" spellcheck="false">rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1</textarea>
+      <label class="community-label" for="communityMoves">Solution moves (UCI)</label>
+      <input id="communityMoves" maxlength="500" spellcheck="false" placeholder="e2e4 e7e5 g1f3">
+      <p class="small muted">Enter the complete line in UCI format, separated by spaces. The first move is played automatically as the opponent's setup move; the next move is the player's puzzle solution. Example: <code>e2e4 e7e5 g1f3</code>. Promotions use q, r, b or n (for example a7a8n).</p>
+      <button class="primary" id="publishCommunityPuzzle">Publish puzzle</button>
+      <p class="status" id="createPuzzleStatus" aria-live="polite"></p>
+    </div>
+  </section>
+
+  <section id="communityPuzzlesHome" class="hidden">
+    <div class="panel community-panel">
+      <div class="bar"><div><button class="ghost" id="communityBack">← Home</button><h2 style="display:inline-block;margin-left:8px">Community puzzles</h2></div><button class="ghost" id="refreshCommunityPuzzles">Refresh</button></div>
+      <p class="small muted">Puzzles shared by Chess-sama players.</p>
+      <div id="communityPuzzleList" class="community-list" aria-live="polite">Loading community puzzles…</div>
+    </div>
+  </section>
+
+  <section id="downloadHome" class="hidden">
+    <div class="panel community-panel">
+      <button class="ghost" id="downloadBack">← Home</button>
+      <h2>Chess-sama for Android</h2>
+      <p>Install the Android app using the latest APK release.</p>
+      <div class="apk-download-wrap"><a class="apk-download" id="chess-sama-apk-download" href="https://github.com/Roop111007/Chess-sama/releases/download/v1.0/Chess-sama.apk" download>⬇ Download Chess-sama Android App</a><p class="small muted">Android APK · Version 1.0</p></div>
+      <p class="small muted">If Android asks for confirmation, review the download and install it only if you trust the source.</p>
+    </div>
   </section>
 
   <!-- LIST -->
@@ -2813,8 +2847,8 @@ async function startOnline(action,extra={}){
  try{matchMessage('Checking account…');await initMultiplayer();await requirePermanentPlayer();matchMessage('Connecting…');const r=await matchAction(action,extra);onlineColor=r.player_color;onlineChess=new Chess();updateOnlineMatch(r.match);watchMatch(r.match.id);if(r.match.status==='waiting'){$('roomShare').classList.remove('hidden');$('roomCodeDisplay').textContent=r.match.room_code;matchMessage('Waiting for an opponent. Share the room code if this is a private game.');}else matchMessage('Opponent found. Game started!');}
  catch(e){matchMessage(e.message||'Could not start match.',true);}
 }
-$('puzzlesTab').onclick=()=>{window.ChessSamaModes?.releaseEngine();$('puzzlesTab').classList.add('active');$('matchTab').classList.remove('active');$('puzzlesHome').classList.remove('hidden');$('matchHome').classList.add('hidden');};
-$('matchTab').onclick=()=>{window.ChessSamaReleasePuzzleEngine?.();window.ChessSamaModes?.releaseEngine();$('matchTab').classList.add('active');$('puzzlesTab').classList.remove('active');$('puzzlesHome').classList.add('hidden');$('matchHome').classList.remove('hidden');initMultiplayer().then(()=>matchMessage('Ready. Find an opponent or create a private room.')).catch(e=>matchMessage(e.message,true));};
+$('puzzlesTab').onclick=()=>{window.ChessSamaModes?.releaseEngine();show('home');$('puzzlesTab').classList.add('active');$('matchTab').classList.remove('active');$('botTab').classList.remove('active');$('downloadTab').classList.remove('active');$('botHome').classList.add('hidden');$('puzzlesHome').classList.remove('hidden');$('matchHome').classList.add('hidden');};
+$('matchTab').onclick=()=>{window.ChessSamaReleasePuzzleEngine?.();window.ChessSamaModes?.releaseEngine();show('home');$('matchTab').classList.add('active');$('puzzlesTab').classList.remove('active');$('botTab').classList.remove('active');$('downloadTab').classList.remove('active');$('botHome').classList.add('hidden');$('puzzlesHome').classList.add('hidden');$('matchHome').classList.remove('hidden');initMultiplayer().then(()=>matchMessage('Ready. Find an opponent or create a private room.')).catch(e=>matchMessage(e.message,true));};
 $('findMatch').onclick=()=>startOnline('queue',{time_control:$('matchTime').value});
 $('createRoom').onclick=()=>startOnline('create',{time_control:$('matchTime').value});
 $('joinRoom').onclick=()=>startOnline('join',{room_code:$('roomCodeInput').value.trim().toUpperCase()});
@@ -2868,6 +2902,109 @@ async function handleAuthReturn(){
     : 'Google sign-in successful. Choose a username and save it to unlock online play.');
   if(location.search)history.replaceState(history.state,'',location.origin+location.pathname+location.hash);
 }
+
+/* =====================================================================
+ *  Community-created puzzles
+ * ===================================================================== */
+function returnToPuzzleHome(){
+  show('home');
+  $('puzzlesTab').classList.add('active');
+  ['matchTab','botTab','downloadTab'].forEach(id=>$(id).classList.remove('active'));
+  $('botHome').classList.add('hidden');
+  $('matchHome').classList.add('hidden');
+  $('puzzlesHome').classList.remove('hidden');
+}
+function openCommunityCreator(){
+  window.ChessSamaReleasePuzzleEngine?.();
+  window.ChessSamaModes?.releaseEngine();
+  show('createPuzzleHome');
+  $('createPuzzleStatus').textContent='';
+}
+function openCommunityList(){
+  window.ChessSamaReleasePuzzleEngine?.();
+  window.ChessSamaModes?.releaseEngine();
+  show('communityPuzzlesHome');
+  loadCommunityPuzzles().catch(e=>{$('communityPuzzleList').textContent='Could not load puzzles: '+(e.message||e);});
+}
+async function loadCommunityPuzzles(){
+  $('communityPuzzleList').textContent='Loading community puzzles…';
+  await initMultiplayer();
+  const {data,error}=await multiplayer.from('chess_community_puzzles')
+    .select('id,title,fen,moves,created_at')
+    .order('created_at',{ascending:false}).limit(60);
+  if(error)throw error;
+  const list=$('communityPuzzleList');
+  list.innerHTML='';
+  if(!data?.length){list.textContent='No community puzzles yet. Be the first to create one!';return;}
+  data.forEach((p,index)=>{
+    const card=document.createElement('article');card.className='community-puzzle-card';
+    const info=document.createElement('div');
+    const title=document.createElement('strong');title.textContent=p.title;
+    const meta=document.createElement('div');meta.className='small muted';
+    meta.textContent=new Date(p.created_at).toLocaleDateString()+' · '+p.moves.length+' half-moves';
+    info.append(title,meta);
+    const play=document.createElement('button');play.className='primary';play.type='button';play.textContent='Play puzzle';
+    play.onclick=()=>{
+      currentLevel='Community';
+      openPuzzle({id:p.id,title:p.title,fen:p.fen,moves:p.moves,level:'Community',rating:'Community',themes:['community']},index+1);
+      $('puzzlelabel').textContent='Community · '+p.title;
+      $('playcount').textContent='Community puzzle';
+      $('taskdesc').textContent='Solve the line shared by the Chess-sama community.';
+    };
+    card.append(info,play);list.appendChild(card);
+  });
+}
+async function publishCommunityPuzzle(){
+  const title=$('communityTitle').value.trim();
+  const fen=$('communityFen').value.trim();
+  const moves=$('communityMoves').value.trim().split(/\\s+/).filter(Boolean);
+  const status=$('createPuzzleStatus');
+  try{
+    if(title.length<3||title.length>60)throw new Error('Title must be 3–60 characters.');
+    if(moves.length<2||moves.length>60)throw new Error('Enter between 2 and 60 solution moves.');
+    const validator=new Chess();
+    if(!validator.load(fen))throw new Error('The FEN position is invalid.');
+    for(let i=0;i<moves.length;i++){
+      const uci=moves[i];
+      if(!/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(uci))throw new Error('Move '+(i+1)+' is not valid UCI notation: '+uci);
+      const move={from:uci.slice(0,2),to:uci.slice(2,4)};
+      if(uci[4])move.promotion=uci[4];
+      if(!validator.move(move))throw new Error('Illegal solution move '+(i+1)+': '+uci);
+    }
+    await initMultiplayer();
+    const {data:{user},error:userError}=await multiplayer.auth.getUser();
+    if(userError)throw userError;
+    if(!user)throw new Error('Sign in is required to publish a puzzle.');
+    status.textContent='Publishing puzzle…';
+    const {error}=await multiplayer.from('chess_community_puzzles').insert({
+      title,fen,moves,created_by:user.id
+    });
+    if(error)throw error;
+    status.textContent='Puzzle published! It is now available in Community puzzles.';
+    $('communityTitle').value='';
+    $('communityMoves').value='';
+  }catch(e){status.textContent=e.message||'Could not publish puzzle.';}
+}
+$('openCreatePuzzle').onclick=openCommunityCreator;
+$('openCommunityPuzzles').onclick=openCommunityList;
+$('createPuzzleBack').onclick=returnToPuzzleHome;
+$('communityBack').onclick=returnToPuzzleHome;
+$('downloadBack').onclick=returnToPuzzleHome;
+$('refreshCommunityPuzzles').onclick=()=>loadCommunityPuzzles().catch(e=>$('communityPuzzleList').textContent='Could not load puzzles: '+(e.message||e));
+$('publishCommunityPuzzle').onclick=publishCommunityPuzzle;
+$('downloadTab').onclick=()=>{
+  window.ChessSamaReleasePuzzleEngine?.();window.ChessSamaModes?.releaseEngine();
+  show('downloadHome');
+  ['puzzlesTab','matchTab','botTab'].forEach(id=>$(id).classList.remove('active'));
+  $('downloadTab').classList.add('active');
+};
+$('botTab').addEventListener('click',()=>{
+  show('home');
+  $('matchHome').classList.add('hidden');$('puzzlesHome').classList.add('hidden');
+  $('botHome').classList.remove('hidden');
+  $('downloadTab').classList.remove('active');
+});
+
 async function init() {
   loadSettings();
   try{await handleAuthReturn();}catch(e){console.error('Auth callback:',e);setAccountStatus(e?.message||'Could not finish Google sign-in. Please try again.',true);}
