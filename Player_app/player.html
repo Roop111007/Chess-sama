@@ -1054,6 +1054,11 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,te
  .save-puzzle-button{min-height:40px;padding:7px 9px;font-size:12px}
 }
 
+
+/* Keep the bot navigation balanced: three destinations, three equal hit targets. */
+#chessModes .bot-nav{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#chessModes .bot-nav button{min-width:0;min-height:48px;padding:10px 7px;font-size:14px;white-space:nowrap}
+@media(max-width:420px){#chessModes .bot-nav button{font-size:12px;padding:9px 4px}}
 </style>
 </head>
 <body>
@@ -1907,8 +1912,8 @@ function puzzleForLibrary(p){
     rating:p.rating||p.difficultyScore||'',difficultyScore:p.difficultyScore||p.rating||0,
     themes:getThemes(p),savedAt:Date.now()};
 }
-function getSavedPuzzles(){return readLocalJson(SAVED_PUZZLES_KEY,[]).filter(p=>p&&p.id&&p.fen&&Array.isArray(p.moves));}
-function getMissedPuzzles(){return readLocalJson(MISSED_PUZZLES_KEY,[]).filter(p=>p&&p.id&&p.fen&&Array.isArray(p.moves));}
+function getSavedPuzzles(){const rows=readLocalJson(SAVED_PUZZLES_KEY,[]);return Array.isArray(rows)?rows.filter(p=>p&&p.id&&p.fen&&Array.isArray(p.moves)):[];}
+function getMissedPuzzles(){const rows=readLocalJson(MISSED_PUZZLES_KEY,[]);return Array.isArray(rows)?rows.filter(p=>p&&p.id&&p.fen&&Array.isArray(p.moves)):[];}
 function isPuzzleSaved(p){
   if(!p||p.id==null)return false;
   return getSavedPuzzles().some(x=>String(x.id)===String(p.id));
@@ -2031,7 +2036,8 @@ function renderDailyChallenge(){
   const record=readLocalJson(DAILY_RECORD_KEY,{});
   const today=localDayKey(),yesterday=new Date();yesterday.setHours(12,0,0,0);yesterday.setDate(yesterday.getDate()-1);
   const active=record.lastCompleted===today||record.lastCompleted===localDayKey(yesterday);
-  $('dailyStreak').textContent=(active?Number(record.streak)||0:0)+' day streak';
+  const streak=active?Number(record.streak)||0:0;
+  $('dailyStreak').textContent=streak?streak+' day streak':'Start a streak';
   $('dailyChallengeState').textContent=record.lastCompleted===today?'Completed today · Replay any time':'New position ready';
   $('startDailyChallenge').textContent=record.lastCompleted===today?'Replay today’s challenge →':'Play today’s challenge →';
 }
@@ -2049,7 +2055,7 @@ async function startDailyChallenge(){
   const button=$('startDailyChallenge');button.disabled=true;button.textContent='Finding today’s position…';
   try{const pick=await getDailyPuzzle();currentLevel=pick.level;openPuzzle(pick.puzzle,pick.number,'daily');}
   catch(error){$('dailyChallengeState').textContent=error.message||'Could not load today’s puzzle.';}
-  finally{button.disabled=false;renderDailyChallenge();}
+  finally{button.disabled=false;}
 }
 
 /* =====================================================================
