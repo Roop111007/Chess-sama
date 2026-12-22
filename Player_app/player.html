@@ -1059,6 +1059,42 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,te
 #chessModes .bot-nav{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 #chessModes .bot-nav button{min-width:0;min-height:48px;padding:10px 7px;font-size:14px;white-space:nowrap}
 @media(max-width:420px){#chessModes .bot-nav button{font-size:12px;padding:9px 4px}}
+
+.rush-promo{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px;margin:0 0 17px;padding:17px 19px;border:1px solid #ffffff20;border-radius:15px;background:linear-gradient(115deg,#222d45,#1a2940 65%,#21372f)}
+.rush-kicker{font-size:10px;font-weight:900;letter-spacing:.16em;color:#f3c969}
+.rush-promo h2{margin:7px 0 4px;font-size:20px;letter-spacing:-.02em}
+.rush-promo p{margin:0;font-size:12px;line-height:1.5}
+.rush-promo>button{min-height:48px;border:0;border-radius:11px;background:#f3c969;color:#28200d;font-weight:900;padding:10px 15px;white-space:nowrap}
+.rush-record{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;padding-top:9px;border-top:1px solid #ffffff17;color:#acb9ca;font-size:11px}
+.rush-record strong{color:#f3c969;font-size:15px;font-variant-numeric:tabular-nums}
+.rush-hud{display:flex;align-items:center;justify-content:center;gap:8px;margin-left:auto}
+.rush-hud span{display:flex;flex-direction:column;align-items:center;min-width:45px;padding:4px 7px;border-radius:9px;background:#0e1726;border:1px solid #ffffff20}
+.rush-hud small{font-size:8px;letter-spacing:.12em;color:#9eacc2;font-weight:900}
+.rush-hud strong{font-size:16px;line-height:1.2;font-variant-numeric:tabular-nums;color:#f3f6fb}
+.rush-hud span:first-child strong{color:#f3c969}
+.rush-results-panel{max-width:620px;margin:10vh auto 0;padding:clamp(22px,5vw,38px);text-align:center}
+.rush-results-panel h1{margin:9px 0 4px}
+.rush-score{display:flex;flex-direction:column;align-items:center;justify-content:center;margin:24px auto;padding:22px;border-radius:16px;background:#0e1726;border:1px solid #ffffff18}
+.rush-score strong{font-size:clamp(54px,12vw,84px);line-height:1;color:#f3c969;font-variant-numeric:tabular-nums}
+.rush-score span{margin-top:8px;color:#afbdd0;font-size:13px}
+.rush-best-row{display:flex;justify-content:space-between;align-items:center;padding:13px 4px;border-bottom:1px solid #ffffff18;color:#b5c3d4}
+.rush-best-row strong{color:#f3c969;font-size:20px}
+.rush-result-actions{display:grid;grid-template-columns:1fr 1fr;margin-top:20px}
+.rush-result-actions button{min-height:50px;font-weight:800}
+@media(min-width:1000px) and (pointer:fine){
+ #puzzlesHome .rush-promo{grid-column:2;grid-row:3}
+}
+@media(max-width:620px){
+ .rush-promo{grid-template-columns:1fr;padding:16px}
+ .rush-promo>button{width:100%}
+ .rush-record{grid-column:auto}
+ .rush-results-panel{margin:5vh auto 0}
+}
+@media(max-width:420px){
+ .rush-hud{gap:4px}
+ .rush-hud span{min-width:39px;padding:4px 5px}
+ .rush-hud strong{font-size:14px}
+}
 </style>
 </head>
 <body>
@@ -1116,6 +1152,11 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,te
         <div class="daily-meta"><span id="dailyStreak">0 day streak</span><span id="dailyChallengeState">Ready when you are</span></div>
       </div>
       <button class="daily-start" id="startDailyChallenge" type="button">Play today's challenge <span aria-hidden="true">→</span></button>
+    </section>
+    <section class="rush-promo">
+      <div><div class="rush-kicker">TRAINING SPRINT · 3 MINUTES</div><h2>How many can you solve?</h2><p>Three chances. The puzzles get harder as your score climbs.</p></div>
+      <button id="startPuzzleRush" type="button">Start Puzzle Rush <span aria-hidden="true">→</span></button>
+      <div class="rush-record">Personal best <strong id="rushHomeBest">0</strong></div>
     </section>
     <div class="difficulty-panel"><button id="chooseDifficulty" class="choose-button">Choose difficulty</button><div class="levelgrid hidden" id="levelgrid"></div></div>
     <div class="creator-actions"><button class="choose-button" id="openCreatePuzzle">Create a puzzle <span aria-hidden="true">＋</span></button><button class="choose-button" id="openCommunityPuzzles">Community puzzles <span aria-hidden="true">→</span></button><button class="choose-button" id="openPuzzleLibrary">Puzzle library <span aria-hidden="true">☆</span></button></div>
@@ -1236,6 +1277,17 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,te
     </div>
   </section>
 
+  <section id="rushResults" class="hidden">
+    <div class="panel rush-results-panel">
+      <div class="rush-kicker">PUZZLE RUSH · SESSION COMPLETE</div>
+      <h1>Good run.</h1>
+      <p id="rushResultReason">Your sprint has ended.</p>
+      <div class="rush-score"><strong id="rushFinalScore">0</strong><span>puzzles solved</span></div>
+      <div class="rush-best-row"><span>Personal best</span><strong id="rushFinalBest">0</strong></div>
+      <div class="row rush-result-actions"><button id="rushPlayAgain" class="primary" type="button">Play again</button><button id="rushResultHome" type="button">Back to training</button></div>
+    </div>
+  </section>
+
   <section id="savedPuzzlesHome" class="hidden">
     <div class="panel puzzle-library-panel">
       <div class="bar"><div><button class="ghost" id="savedBack">← Home</button><h2 style="display:inline-block;margin-left:8px">Puzzle library</h2></div><span class="small muted" id="libraryCount">0 puzzles</span></div>
@@ -1255,6 +1307,11 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,te
     <div class="play-homebar">
       <button class="play-homebtn" id="playhome" aria-label="Home">← Home</button>
       <div class="play-count" id="playcount">Puzzle 1</div>
+      <div class="rush-hud hidden" id="rushHud" aria-live="polite">
+        <span><small>TIME</small><strong id="rushTime">3:00</strong></span>
+        <span><small>SCORE</small><strong id="rushScore">0</strong></span>
+        <span><small>CHANCES</small><strong id="rushLives">3</strong></span>
+      </div>
       <button class="save-puzzle-button" id="savePuzzleBtn" type="button" aria-pressed="false">☆ Save</button>
     </div>
     <div class="boardwrap">
