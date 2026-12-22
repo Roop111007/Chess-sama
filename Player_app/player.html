@@ -2546,8 +2546,8 @@ function renderBoard() {
 
     pieceNode.className = 'piece' + (piece ? (isWhite(piece) ? ' w' : ' b') : '');
     pieceNode.textContent = piece ? glyphFor(piece) : '';
-    rankNode.textContent = dc === 0 ? String(flipped ? dr + 1 : 8 - dr) : '';
-    fileNode.textContent = dr === 7 ? String.fromCharCode(97 + (flipped ? 7 - dc : dc)) : '';
+    rankNode.textContent = $('coordinates')?.checked !== false && dc === 0 ? String(flipped ? dr + 1 : 8 - dr) : '';
+    fileNode.textContent = $('coordinates')?.checked !== false && dr === 7 ? String.fromCharCode(97 + (flipped ? 7 - dc : dc)) : '';
     markerNode.style.display = wrongMove && wrongMove.to === disp ? 'flex' : 'none';
   }
 
@@ -3310,7 +3310,7 @@ function renderOnlineBoard(){
  const preview=localStorage.getItem('chessforge_premove')!=='0'&&pendingOnlinePremove.length?projectedOnlinePremoveBoard():onlineChess;
  const rows=preview.board(),bottomWhite=onlineColor!=='b',marks=new Map();
  pendingOnlinePremove.forEach((m,i)=>{marks.set(m.from,{kind:'source',distance:i+1});marks.set(m.to,{kind:'target',distance:i+1});});$('cancelOnlinePremoves').disabled=!pendingOnlinePremove.length;
- for(let ri=0;ri<8;ri++)for(let ci=0;ci<8;ci++){const r=bottomWhite?ri:7-ri,c=bottomWhite?ci:7-ci,sq=String.fromCharCode(97+c)+(8-r),p=rows[r][c],el=document.createElement('button');el.type='button';el.dataset.square=sq;el.className='online-square '+((r+c)%2===0?'light':'dark');if(sq===onlineSelected)el.classList.add('selected');const mark=marks.get(sq);if(mark){el.classList.add('online-premove-'+mark.kind);el.style.setProperty('--online-premove-alpha',(0.30+Math.min(1,mark.distance/8)*0.52).toFixed(2));}if($('legalmoves')?.checked&&onlineSelected&&preview.moves({square:onlineSelected,verbose:true}).some(m=>m.to===sq))el.classList.add('legal');el.textContent=p?({w:{k:'♔',q:'♕',r:'♖',b:'♗',n:'♘',p:'♙'},b:{k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟'}}[p.color][p.type]):'';el.onclick=()=>{if(Date.now()<(window.__chessDragSuppress||0))return;onlineSquareClick(sq);};root.appendChild(el);}
+ for(let ri=0;ri<8;ri++)for(let ci=0;ci<8;ci++){const r=bottomWhite?ri:7-ri,c=bottomWhite?ci:7-ci,sq=String.fromCharCode(97+c)+(8-r),p=rows[r][c],el=document.createElement('button');el.type='button';el.dataset.square=sq;el.className='online-square '+((r+c)%2===0?'light':'dark');if(sq===onlineSelected)el.classList.add('selected');const mark=marks.get(sq);if(mark){el.classList.add('online-premove-'+mark.kind);el.style.setProperty('--online-premove-alpha',(0.30+Math.min(1,mark.distance/8)*0.52).toFixed(2));}if($('legalmoves')?.checked&&onlineSelected&&preview.moves({square:onlineSelected,verbose:true}).some(m=>m.to===sq))el.classList.add('legal');el.textContent=p?({w:{k:'♔',q:'♕',r:'♖',b:'♗',n:'♘',p:'♙'},b:{k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟'}}[p.color][p.type]):'';if($('coordinates')?.checked!==false){if(ci===0){const rank=document.createElement('span');rank.className='board-coordinate rank';rank.textContent=sq[1];el.appendChild(rank);}if(ri===7){const file=document.createElement('span');file.className='board-coordinate file';file.textContent=sq[0];el.appendChild(file);}}el.onclick=()=>{if(Date.now()<(window.__chessDragSuppress||0))return;onlineSquareClick(sq);};root.appendChild(el);}
 }
 function animateOnlineMove(from,to,pieceGlyph){
  const board=$('onlineBoard'),source=board.querySelector('[data-square="'+from+'"]'),target=board.querySelector('[data-square="'+to+'"]');
