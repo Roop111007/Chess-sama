@@ -35,8 +35,9 @@ FOLDER LAYOUT (names are case-sensitive on Linux and most hosts)
     icon-192.png
     icon-512.png
   stockfish/
-    stockfish-19-lite-single.js     engine (loaded directly as a Web Worker)
-    stockfish-19-lite-single.wasm   engine binary (must sit next to the .js file)
+    stockfish-19-single.js         full Stockfish 19.0.2 engine worker
+    stockfish-19-single.wasm       full neural-network binary (~99 MB)
+  scripts/prepare-stockfish.sh (run by Vercel and Android APK builds to fetch the pinned engine)
 
 PUZZLE FORMAT
 -------------
