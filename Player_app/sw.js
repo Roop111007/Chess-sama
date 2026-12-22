@@ -2,7 +2,7 @@
 // - App shell + engine files: network-first, cached copy used when offline.
 // - Puzzle batches are stored in IndexedDB and are not cached here.
 // - Anything under /api/ is never touched.
-const CACHE = 'chess-sama-player-v27';
+const CACHE = 'chess-sama-player-v28';
 
 const FILES = [
   './',
@@ -15,8 +15,7 @@ const FILES = [
   './icons/icon-192.png',
   './icons/icon-512.png',
   './Data/catalog.json',
-  './stockfish/stockfish-19-lite-single.js',
-  './stockfish/stockfish-19-lite-single.wasm'
+  './stockfish/stockfish-19-single.js',
 ];
 
 self.addEventListener('install', event => {
