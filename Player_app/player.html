@@ -964,6 +964,33 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
  #puzzlesHome .home-proof strong{font-size:13px}
 }
 
+
+/* Expanded board and piece collections. All themes use the same square geometry,
+   so switching skins never changes board dimensions or move hit targets. */
+:root[data-board-theme="wood"] .sq.light,:root[data-board-theme="wood"] .online-square.light{background-image:repeating-linear-gradient(8deg,#ffffff12 0 2px,transparent 2px 7px)}
+:root[data-board-theme="wood"] .sq.dark,:root[data-board-theme="wood"] .online-square.dark{background-image:repeating-linear-gradient(8deg,#00000012 0 2px,transparent 2px 7px)}
+:root[data-board-theme="marble"] .sq.light,:root[data-board-theme="marble"] .online-square.light{background-image:radial-gradient(ellipse at 20% 25%,#ffffff66,transparent 55%),linear-gradient(135deg,#ffffff18,transparent)}
+:root[data-board-theme="marble"] .sq.dark,:root[data-board-theme="marble"] .online-square.dark{background-image:radial-gradient(ellipse at 80% 70%,#ffffff20,transparent 55%),linear-gradient(135deg,#00000012,transparent)}
+:root[data-board-theme="parchment"] .sq.light,:root[data-board-theme="parchment"] .online-square.light{background-image:repeating-linear-gradient(0deg,#8c70400a 0 1px,transparent 1px 4px)}
+:root[data-board-theme="parchment"] .sq.dark,:root[data-board-theme="parchment"] .online-square.dark{background-image:repeating-linear-gradient(0deg,#382b170c 0 1px,transparent 1px 4px)}
+:root[data-board-theme="neon"] .sq.light,:root[data-board-theme="neon"] .online-square.light{background-image:linear-gradient(135deg,#ffffff20,transparent)}
+:root[data-board-theme="neon"] .sq.dark,:root[data-board-theme="neon"] .online-square.dark{background-image:linear-gradient(135deg,#00000025,transparent)}
+.board.piece-royal .piece,.piece-royal .online-square{font-family:Georgia,"Times New Roman",serif;font-weight:700;text-shadow:0 2px 2px #0008,0 0 8px #f3d38a44}
+.board.piece-glass .piece,.piece-glass .online-square{opacity:.88;filter:drop-shadow(0 3px 2px #0008);transform:scale(.94)}
+.board.piece-neon .piece.w,.piece-neon .online-square{color:#f7fffd;-webkit-text-fill-color:#f7fffd;text-shadow:0 0 3px #fff,0 0 9px #5debd2,0 0 17px #28bda5}
+.board.piece-neon .piece.b{color:#16202c;-webkit-text-fill-color:#16202c;text-shadow:0 0 3px #b6fff3,0 0 10px #50d8c5}
+.board.piece-flat .piece,.piece-flat .online-square{font-weight:700;text-shadow:none!important;filter:none!important}
+.board.piece-carved .piece,.piece-carved .online-square{font-weight:800;text-shadow:1px 1px 0 #0007,-1px -1px 0 #fff5,2px 3px 2px #0008}
+.board.piece-minimal .piece,.piece-minimal .online-square{font-weight:400;transform:scale(.82);text-shadow:none!important;filter:none!important}
+.board.piece-mono .piece.w,.piece-mono .online-square{color:#fff;-webkit-text-fill-color:#fff;text-shadow:0 0 1px #111,0 2px 3px #111}
+.board.piece-mono .piece.b{color:#777;-webkit-text-fill-color:#777;text-shadow:0 0 1px #fff,0 1px 2px #fff}
+.board.piece-pixel .piece,.piece-pixel .online-square{font-family:monospace;font-weight:900;letter-spacing:-.09em;text-shadow:2px 2px 0 #0005}
+.board.piece-glass .piece.b,.board.piece-flat .piece.b,.board.piece-carved .piece.b{color:#101820;-webkit-text-fill-color:#101820}
+.board.piece-royal .piece.w,.board.piece-glass .piece.w,.board.piece-carved .piece.w{color:#fff;-webkit-text-fill-color:#fff}
+.board.piece-royal .piece.b,.board.piece-glass .piece.b,.board.piece-carved .piece.b{color:#17202b;-webkit-text-fill-color:#17202b}
+.settings-panel .setting select{min-width:175px;max-width:100%;padding:9px 12px}
+@media(max-width:560px){.settings-panel .setting{width:100%;justify-content:space-between;gap:12px}.settings-panel .setting select{width:min(58%,230px)}}
+
 </style>
 </head>
 <body>
@@ -1021,8 +1048,17 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
         <label class="setting"><input type="checkbox" id="hidePuzzleEval"> Hide evaluation bar in puzzles</label>
         <label class="setting"><input type="checkbox" id="expertMode"> Expert mode: hide clocks in timed bot matches</label>
         <label class="setting"><input type="checkbox" id="premove"> Enable premoves in bot, online and puzzle games</label>
-        <label class="setting">Board <select id="boardtheme"><option value="classic">Classic</option><option value="forest">Forest</option><option value="midnight">Midnight</option><option value="wood">Wood</option></select></label>
-        <label class="setting">Pieces <select id="piecestyle"><option value="classic">Classic</option><option value="bold">Bold</option><option value="outline">Outline</option><option value="soft">Soft</option></select></label>
+        <label class="setting">Board theme <select id="boardtheme">
+          <option value="classic">Classic blue</option><option value="forest">Forest</option><option value="midnight">Midnight</option><option value="wood">Walnut wood</option>
+          <option value="ocean">Deep ocean</option><option value="emerald">Emerald</option><option value="amethyst">Amethyst</option><option value="rose">Rose garden</option>
+          <option value="slate">Slate</option><option value="parchment">Parchment</option><option value="sand">Desert sand</option><option value="ice">Glacier</option>
+          <option value="coral">Coral reef</option><option value="mono">Monochrome</option><option value="neon">Neon night</option><option value="marble">Marble</option>
+        </select></label>
+        <label class="setting">Piece design <select id="piecestyle">
+          <option value="classic">Classic</option><option value="bold">Bold</option><option value="outline">Outline</option><option value="soft">Soft</option>
+          <option value="royal">Royal</option><option value="glass">Glass</option><option value="neon">Neon glow</option><option value="flat">Flat</option>
+          <option value="carved">Carved</option><option value="minimal">Minimal</option><option value="mono">Monochrome</option><option value="pixel">Pixel style</option>
+        </select></label>
       </div>
     </div>
     </div>
@@ -1995,16 +2031,17 @@ function requestAnalysis() {
  * ===================================================================== */
 function applyBoardTheme() {
   const theme = $('boardtheme').value;
-  const root = document.documentElement.style;
   const themes = {
-    classic:  ['#e9edf3', '#7892a7'],
-    forest:   ['#e8f0d8', '#6b8f5a'],
-    midnight: ['#c5d0e0', '#3a4a6b'],
-    wood:     ['#f0d9b5', '#b58863']
+    classic:['#e9edf3','#7892a7'], forest:['#e8f0d8','#6b8f5a'], midnight:['#c5d0e0','#3a4a6b'], wood:['#f0d9b5','#b58863'],
+    ocean:['#d7e8ed','#39758a'], emerald:['#e1efdf','#36765b'], amethyst:['#eee2f4','#80639a'], rose:['#f6e1e5','#b87583'],
+    slate:['#d7dce2','#667382'], parchment:['#f2e7c9','#b69a69'], sand:['#f4e4c7','#c69b62'], ice:['#e8f5fb','#78a9c4'],
+    coral:['#ffe3d7','#c87862'], mono:['#eeeeee','#777777'], neon:['#c9f5ed','#245e63'], marble:['#f1f0ec','#92969d']
   };
-  const [l, d] = themes[theme] || themes.classic;
-  root.setProperty('--light', l);
-  root.setProperty('--dark', d);
+  const [light,dark]=themes[theme]||themes.classic;
+  const root=document.documentElement;
+  root.style.setProperty('--light',light);
+  root.style.setProperty('--dark',dark);
+  root.dataset.boardTheme=theme;
 }
 
 const GLYPH = { k: '♚', q: '♛', r: '♜', b: '♝', n: '♞', p: '♟' };
@@ -2041,7 +2078,7 @@ function renderBoard() {
     board.addEventListener('pointercancel', clearDrag);
     board.addEventListener('lostpointercapture', clearDrag);
   }
-  board.classList.remove('piece-classic', 'piece-bold', 'piece-outline', 'piece-soft');
+  board.classList.remove('piece-classic','piece-bold','piece-outline','piece-soft','piece-royal','piece-glass','piece-neon','piece-flat','piece-carved','piece-minimal','piece-mono','piece-pixel');
   board.classList.add('piece-' + pieceStyle);
 
   // Create the 64 square elements only once. Rebuilding the entire board on
