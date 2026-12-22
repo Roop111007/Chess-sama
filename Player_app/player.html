@@ -1845,10 +1845,8 @@ function initStockfish() {
   if (location.protocol === 'file:') { showEngineLine('Engine needs http:// or https:// (not file://)'); return; }
   if (!window.Worker) { showEngineLine('Engine unavailable: Web Workers not supported.'); return; }
   try {
-    // The engine finds its .wasm file next to the worker script by default. Pass the wasm URL
-    // explicitly in the hash so it always resolves, whatever the page URL is.
-    const js = new URL('./stockfish/stockfish-19-single.js', location.href).href;
-    const wasm = new URL('./stockfish/stockfish-19-single.wasm', location.href).href;
+    // Stockfish.js resolves its matching WASM file beside the worker script.
+    const js = new URL('./stockfish/stockfish-19-lite-single.js', location.href).href;
     engineWorker = new Worker(js);
   } catch (e) {
     showEngineLine('Engine failed to start: ' + (e.message || e));
