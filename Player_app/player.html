@@ -2135,23 +2135,26 @@ function updateRushHud(){
   $('rushLives').textContent=session.lives+'/3';
   if(remaining<=0)endPuzzleRush('Time is up.');
 }
-async function chooseRushPuzzle(score){
+async function chooseRushPuzzle(score,seen=new Set()){
   const topLevel=Math.min(LEVELS.length-1,Math.floor(Math.max(0,score)/4));
   const candidates=LEVELS.slice(0,topLevel+1);
   const available=await Promise.all(candidates.map(async level=>({level,count:await countLevel(level)})));
   const choices=available.filter(x=>x.count>0);
   if(!choices.length)throw new Error('No puzzles are available yet. Let the puzzle collection finish loading.');
-  const selected=choices[Math.floor(Math.random()*choices.length)];
-  const index=Math.floor(Math.random()*selected.count);
-  const rows=await getLevelPage(selected.level,Math.floor(index/PAGE_SIZE));
-  const puzzle=rows[index%PAGE_SIZE];
-  if(!puzzle)throw new Error('Could not load the next puzzle. Please try again.');
-  return {puzzle,number:index+1,level:selected.level};
+  for(let attempt=0;attempt<16;attempt++){
+    const selected=choices[Math.floor(Math.random()*choices.length)];
+    const index=Math.floor(Math.random()*selected.count);
+    const rows=await getLevelPage(selected.level,Math.floor(index/PAGE_SIZE));
+    const puzzle=rows[index%PAGE_SIZE];
+    if(!puzzle)continue;
+    if(!seen.has(String(puzzle.id))){seen.add(String(puzzle.id));return {puzzle,number:index+1,level:selected.level};}
+  }
+  throw new Error('You have played through the available unique positions for this Rush level. Your run is complete.');
 }
 async function loadNextRushPuzzle(session=rushSession){
   if(!session?.active||rushSession!==session)return;
   try{
-    const pick=await chooseRushPuzzle(session.score);
+    const pick=await chooseRushPuzzle(session.score,session.seen);
     if(!session.active||rushSession!==session)return;
     currentLevel=pick.level;
     openPuzzle(pick.puzzle,pick.number,'rush');
@@ -2175,7 +2178,7 @@ function endPuzzleRush(reason){
 }
 function startPuzzleRush(){
   if(rushInterval){clearInterval(rushInterval);rushInterval=null;}
-  rushSession={score:0,lives:3,endsAt:Date.now()+RUSH_DURATION_MS,active:true};
+  rushSession={score:0,lives:3,endsAt:Date.now()+RUSH_DURATION_MS,active:true,seen:new Set()};
   $('rushResults').classList.add('hidden');
   $('puzzlesTab').classList.add('active');
   $('matchTab').classList.remove('active');$('botTab').classList.remove('active');$('downloadTab').classList.remove('active');
@@ -2859,7 +2862,7 @@ async function finishPuzzle() {
       drawStats();
       clearMissedPuzzle(currentPuzzle);
     }
-    if(activePuzzleMode==='daily')completeDailyChallenge();
+    if(activePuzzleMode==='daily'&&!usedSolution)completeDailyChallenge();
     if(activePuzzleMode==='rush'&&rushSession?.active){
       const session=rushSession;session.score++;updateRushHud();
       $('nextbtn').disabled=true;
