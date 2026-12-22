@@ -353,7 +353,7 @@ function showPostGame(){
   card.append(el('h2','Game finished'));
   const summary=el('p','Preparing your game statistics…','bot-gameover-summary');summary.id='botGameOverSummary';card.append(summary);
   const stats=el('div',undefined,'bot-gameover-stats');stats.id='botGameOverStats';
-  for(const [name,label] of [['best','Best'],['brilliant','Brilliant'],['blunder','Blunders']]){
+  for(const [name,label] of [['accuracy','Accuracy'],['best','Best'],['brilliant','Brilliant'],['blunder','Blunders']]){
    const item=el('div',undefined,'bot-gameover-stat');const value=el('strong','—');value.id='botStat'+name;item.append(value,el('span',label));stats.append(item);
   }
   card.append(stats);
@@ -372,18 +372,21 @@ async function prepareBotGameOverStats(){
   const replay=new Chess(),fens=[replay.fen()],sides=[];
   for(const san of game.history()){sides.push(replay.turn());replay.move(san);fens.push(replay.fen());}
   const scores=[];for(const fen of fens)scores.push(await evaluate(fen));
-  let best=0,brilliant=0,blunder=0;
+  let best=0,brilliant=0,blunder=0,accuracyTotal=0,accuracyMoves=0;
   for(let i=0;i<sides.length;i++){
    if(sides[i]!==color)continue;
    const delta=color==='w'?scores[i+1]-scores[i]:scores[i]-scores[i+1];
    const loss=Math.max(0,-delta);
+   accuracyTotal+=100*Math.exp(-loss/200);accuracyMoves++;
    if(delta>=100)brilliant++;else if(loss<=5)best++;
    if(loss>=150)blunder++;
   }
+  const accuracy=accuracyMoves?Math.round(accuracyTotal/accuracyMoves):0;
   $('botStatbest').textContent=String(best);
   $('botStatbrilliant').textContent=String(brilliant);
   $('botStatblunder').textContent=String(blunder);
-  summary.textContent='Your game at a glance · '+sides.length+' half-moves analysed';
+  const accuracyNode=$('botStataccuracy');if(accuracyNode)accuracyNode.textContent=accuracy+'%';
+  summary.textContent='Your accuracy '+accuracy+'% · '+accuracyMoves+' of your moves analysed';
  }catch(e){summary.textContent='Game finished · detailed move stats are available in game review.';}
 }
 async function applyRating(gameId,type){const c=await supa();const {data,error}=await c.rpc('apply_chess_rating',{p_game_id:gameId,p_game_type:type});if(error)throw error;lastRatingUpdate=data;lastRatedGameId=gameId;showRatingChange(data);return data;}
@@ -452,7 +455,10 @@ async function review(row){
   if(runId!==reviewRunId)return;
   reviewRows=out;paint();
   const counts={};out.forEach(x=>counts[x.label]=(counts[x.label]||0)+1);
-  $('reviewSummary').textContent=out.length+' moves analysed · '+(counts.Blunder||0)+' blunders · '+(counts.Mistake||0)+' mistakes · '+(counts.Inaccuracy||0)+' inaccuracies';
+  const mine=out.filter(x=>x.actor==='You'),theirs=out.filter(x=>x.actor!=='You');
+  const accuracyFor=rows=>rows.length?Math.round(rows.reduce((sum,x)=>sum+100*Math.exp(-Math.max(0,x.loss||0)/200),0)/rows.length):null;
+  const mineAccuracy=accuracyFor(mine),opponentAccuracy=accuracyFor(theirs);
+  $('reviewSummary').textContent=(mineAccuracy===null?'':('Your accuracy '+mineAccuracy+'%'))+(opponentAccuracy===null?'':(' · Opponent '+opponentAccuracy+'%'))+' · '+out.length+' moves analysed · '+(counts.Blunder||0)+' blunders · '+(counts.Mistake||0)+' mistakes · '+(counts.Inaccuracy||0)+' inaccuracies';
   showPly(row,0,out[0]);
   $('reviewPrev').onclick=()=>showPly(row,reviewIndex-1,out[reviewIndex-1]);
   $('reviewNext').onclick=()=>showPly(row,reviewIndex+1,out[reviewIndex+1]);
