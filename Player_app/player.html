@@ -937,6 +937,28 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 .status{border-radius:9px}
 @media(max-width:560px){main{padding-left:12px;padding-right:12px}.creator-actions{grid-template-columns:1fr}.home-tab{font-size:12px;padding:10px 3px}.progress-panel{padding:14px}.metric{padding:11px 5px}}
 
+
+/* Bot game controls: keep Undo and Hint visible alongside Resign and Exit. */
+#botGamePanel.bot-game-fullscreen .bot-actions{
+ display:grid!important;
+ grid-template-columns:repeat(2,minmax(0,1fr))!important;
+ grid-template-rows:repeat(2,minmax(42px,auto))!important;
+ gap:8px!important;
+ width:min(100%,560px)!important;
+ margin:0 auto!important;
+}
+#botGamePanel.bot-game-fullscreen .bot-actions button{
+ display:flex!important;
+ visibility:visible!important;
+ position:static!important;
+ width:100%!important;
+ min-width:0!important;
+ min-height:44px!important;
+ padding:8px 10px!important;
+ justify-content:center!important;
+ align-items:center!important;
+}
+#botGamePanel.bot-game-fullscreen .bot-board-area{align-self:center!important;margin:auto!important;}
 </style>
 </head>
 <body>
