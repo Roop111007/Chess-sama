@@ -1847,8 +1847,8 @@ function initStockfish() {
   try {
     // The engine finds its .wasm file next to the worker script by default. Pass the wasm URL
     // explicitly in the hash so it always resolves, whatever the page URL is.
-    const js = new URL('./stockfish/stockfish-19-lite-single.js', location.href).href;
-    const wasm = new URL('./stockfish/stockfish-19-lite-single.wasm', location.href).href;
+    const js = new URL('./stockfish/stockfish-19-single.js', location.href).href;
+    const wasm = new URL('./stockfish/stockfish-19-single.wasm', location.href).href;
     engineWorker = new Worker(js + '#' + encodeURIComponent(wasm));
   } catch (e) {
     showEngineLine('Engine failed to start: ' + (e.message || e));
