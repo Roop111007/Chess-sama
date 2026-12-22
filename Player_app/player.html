@@ -1570,6 +1570,8 @@ let listPage = 0;
 let levelCounts = Object.create(null);
 let pieceStyle = 'classic';
 let stats = { solved: 0, mistakes: 0, streak: 0, best: 0 };
+let activePuzzleMode = 'standard';
+let libraryMode = 'saved';
 let currentLevel = 'Easy';
 let currentPuzzle = null;
 let currentPuzzleNumber = 0;
@@ -1881,6 +1883,174 @@ function getThemes(p) {
 const prettyTheme = t => t.replace(/([a-z])([A-Z0-9])/g, '$1 $2').replace(/^./, c => c.toUpperCase());
 
 /* =====================================================================
+ * Personal training tools: daily challenge, saved puzzles and activity.
+ * These are local-first; no account or network is required.
+ * ===================================================================== */
+const SAVED_PUZZLES_KEY='chesssama_saved_puzzles_v1';
+const MISSED_PUZZLES_KEY='chesssama_missed_puzzles_v1';
+const DAILY_PICK_KEY='chesssama_daily_pick_v1';
+const DAILY_RECORD_KEY='chesssama_daily_record_v1';
+const ACTIVITY_KEY='chesssama_activity_v1';
+function localDayKey(date=new Date()){
+  return [date.getFullYear(),String(date.getMonth()+1).padStart(2,'0'),String(date.getDate()).padStart(2,'0')].join('-');
+}
+function readLocalJson(key,fallback){
+  try{const value=JSON.parse(localStorage.getItem(key)||'null');return value??fallback;}catch(_){return fallback;}
+}
+function writeLocalJson(key,value){
+  try{localStorage.setItem(key,JSON.stringify(value));return true;}catch(_){return false;}
+}
+function puzzleForLibrary(p){
+  return {id:p.id,title:p.title||'',fen:p.fen,moves:getMoves(p),level:p.level||currentLevel||'Easy',
+    rating:p.rating||p.difficultyScore||'',difficultyScore:p.difficultyScore||p.rating||0,
+    themes:getThemes(p),savedAt:Date.now()};
+}
+function getSavedPuzzles(){return readLocalJson(SAVED_PUZZLES_KEY,[]).filter(p=>p&&p.id&&p.fen&&Array.isArray(p.moves));}
+function getMissedPuzzles(){return readLocalJson(MISSED_PUZZLES_KEY,[]).filter(p=>p&&p.id&&p.fen&&Array.isArray(p.moves));}
+function isPuzzleSaved(p){
+  if(!p||p.id==null)return false;
+  return getSavedPuzzles().some(x=>String(x.id)===String(p.id));
+}
+function updateSavePuzzleButton(){
+  const button=$('savePuzzleBtn');if(!button)return;
+  const saved=isPuzzleSaved(currentPuzzle);
+  button.classList.toggle('is-saved',saved);
+  button.textContent=saved?'★ Saved':'☆ Save';
+  button.setAttribute('aria-pressed',saved?'true':'false');
+  button.disabled=!currentPuzzle?.id;
+}
+function toggleSavedPuzzle(){
+  if(!currentPuzzle)return;
+  const items=getSavedPuzzles(),id=String(currentPuzzle.id),index=items.findIndex(p=>String(p.id)===id);
+  if(index>=0)items.splice(index,1);
+  else items.unshift(puzzleForLibrary(currentPuzzle));
+  writeLocalJson(SAVED_PUZZLES_KEY,items.slice(0,200));
+  updateSavePuzzleButton();
+  const status=$('status');
+  if(status){status.classList.remove('hidden');status.textContent=index>=0?'Removed from your saved puzzles.':'Saved to your puzzle library.';}
+}
+function rememberMissedPuzzle(){
+  if(!currentPuzzle?.id)return;
+  const items=getMissedPuzzles(),id=String(currentPuzzle.id),existing=items.find(p=>String(p.id)===id);
+  if(existing){existing.attempts=(existing.attempts||1)+1;existing.lastMissed=Date.now();}
+  else items.unshift({...puzzleForLibrary(currentPuzzle),attempts:1,lastMissed:Date.now()});
+  writeLocalJson(MISSED_PUZZLES_KEY,items.slice(0,100));
+}
+function clearMissedPuzzle(p){
+  if(!p?.id)return;
+  writeLocalJson(MISSED_PUZZLES_KEY,getMissedPuzzles().filter(x=>String(x.id)!==String(p.id)));
+}
+function openPuzzleLibrary(mode=libraryMode){
+  libraryMode=mode==='missed'?'missed':'saved';
+  renderPuzzleLibrary();
+  show('savedPuzzlesHome');
+}
+function renderPuzzleLibrary(){
+  const savedTab=$('librarySavedTab'),missedTab=$('libraryMissedTab');
+  const saved=libraryMode==='saved',items=saved?getSavedPuzzles():getMissedPuzzles();
+  savedTab?.classList.toggle('active',saved);missedTab?.classList.toggle('active',!saved);
+  savedTab?.setAttribute('aria-selected',saved?'true':'false');missedTab?.setAttribute('aria-selected',saved?'false':'true');
+  $('libraryCount').textContent=(getSavedPuzzles().length+getMissedPuzzles().length)+' saved / missed';
+  $('librarySummary').textContent=saved
+    ? items.length+' position'+(items.length===1?'':'s')+' saved for later.'
+    : items.length+' position'+(items.length===1?'':'s')+' to revisit. Your missed tactics are kept on this device.';
+  const list=$('libraryList');list.innerHTML='';
+  if(!items.length){
+    const empty=document.createElement('div');empty.className='status';
+    empty.textContent=saved?'No saved puzzles yet. Tap ☆ Save while solving a puzzle to keep it here.':'No missed puzzles yet. Incorrect attempts will appear here automatically.';
+    list.appendChild(empty);return;
+  }
+  items.forEach((p,index)=>{
+    const card=document.createElement('article');card.className='library-card';
+    const info=document.createElement('div'),title=document.createElement('strong'),meta=document.createElement('p');
+    title.textContent=p.title||((p.level||'Puzzle')+' · '+(p.rating||'Training position'));
+    const themeNames=(p.themes||[]).slice(0,3).map(prettyTheme).join(' · ');
+    meta.textContent=(p.level||'Puzzle')+(p.rating?' · Rating '+p.rating:'')+(themeNames?' · '+themeNames:'')+(!saved&&p.attempts?' · Missed '+p.attempts+' times':'');
+    info.append(title,meta);
+    const actions=document.createElement('div');actions.className='library-card-actions';
+    const play=document.createElement('button');play.className='play-saved';play.type='button';play.textContent='Play';
+    play.onclick=()=>{currentLevel=p.level||'Easy';openPuzzle(p,index+1,'saved');};
+    const remove=document.createElement('button');remove.type='button';remove.className='ghost';remove.textContent=saved?'Remove':'Clear';
+    remove.onclick=()=>{
+      const key=saved?SAVED_PUZZLES_KEY:MISSED_PUZZLES_KEY;
+      const remaining=items.filter(x=>String(x.id)!==String(p.id));
+      writeLocalJson(key,remaining);renderPuzzleLibrary();
+    };
+    actions.append(play,remove);card.append(info,actions);list.appendChild(card);
+  });
+}
+function renderWeeklyActivity(){
+  const host=$('weeklyActivity');if(!host)return;
+  const activity=readLocalJson(ACTIVITY_KEY,{});
+  const days=[];
+  for(let offset=6;offset>=0;offset--){const date=new Date();date.setHours(12,0,0,0);date.setDate(date.getDate()-offset);const key=localDayKey(date);days.push({date,key,count:Number(activity[key])||0});}
+  const max=Math.max(1,...days.map(d=>d.count)),total=days.reduce((sum,d)=>sum+d.count,0);
+  host.innerHTML='';
+  days.forEach(day=>{
+    const cell=document.createElement('div');cell.className='week-day'+(day.key===localDayKey()?' today':'');
+    const track=document.createElement('div');track.className='week-track';
+    const fill=document.createElement('div');fill.className='week-fill';fill.style.height=(day.count?Math.max(10,day.count/max*100):4)+'%';track.appendChild(fill);
+    const label=document.createElement('small');label.textContent=new Intl.DateTimeFormat(undefined,{weekday:'short'}).format(day.date).slice(0,2);
+    cell.title=day.count+' puzzles solved · '+day.key;cell.append(track,label);host.appendChild(cell);
+  });
+  $('weeklyActivitySummary').textContent=total?total+' solved this week':'Your week starts with one puzzle';
+}
+function recordPuzzleActivity(){
+  const activity=readLocalJson(ACTIVITY_KEY,{});
+  const key=localDayKey();activity[key]=(Number(activity[key])||0)+1;
+  const cutoff=new Date();cutoff.setDate(cutoff.getDate()-90);const cutoffKey=localDayKey(cutoff);
+  Object.keys(activity).forEach(day=>{if(day<cutoffKey)delete activity[day];});
+  writeLocalJson(ACTIVITY_KEY,activity);
+}
+function dateHash(value){
+  let hash=2166136261;
+  for(let i=0;i<value.length;i++){hash^=value.charCodeAt(i);hash=Math.imul(hash,16777619);}
+  return hash>>>0;
+}
+async function getDailyPuzzle(){
+  const today=localDayKey(),cached=readLocalJson(DAILY_PICK_KEY,null);
+  if(cached?.date===today&&cached.puzzle?.fen&&Array.isArray(cached.puzzle.moves))return cached;
+  const counts=await Promise.all(LEVELS.map(async level=>({level,count:await countLevel(level)})));
+  const total=counts.reduce((sum,x)=>sum+x.count,0);
+  if(!total)throw new Error('Puzzles are still loading. Try again in a moment.');
+  let index=dateHash('Chess-sama daily '+today)%total;
+  for(const entry of counts){
+    if(index<entry.count){
+      const page=Math.floor(index/PAGE_SIZE),rows=await getLevelPage(entry.level,page),puzzle=rows[index%PAGE_SIZE];
+      if(puzzle){const pick={date:today,level:entry.level,number:index+1,puzzle:puzzleForLibrary(puzzle)};
+        writeLocalJson(DAILY_PICK_KEY,pick);return pick;}
+      break;
+    }
+    index-=entry.count;
+  }
+  throw new Error('Could not select today’s puzzle. Please refresh the puzzle collection.');
+}
+function renderDailyChallenge(){
+  const record=readLocalJson(DAILY_RECORD_KEY,{});
+  const today=localDayKey(),yesterday=new Date();yesterday.setHours(12,0,0,0);yesterday.setDate(yesterday.getDate()-1);
+  const active=record.lastCompleted===today||record.lastCompleted===localDayKey(yesterday);
+  $('dailyStreak').textContent=(active?Number(record.streak)||0:0)+' day streak';
+  $('dailyChallengeState').textContent=record.lastCompleted===today?'Completed today · Replay any time':'New position ready';
+  $('startDailyChallenge').textContent=record.lastCompleted===today?'Replay today’s challenge →':'Play today’s challenge →';
+}
+function completeDailyChallenge(){
+  const today=localDayKey(),record=readLocalJson(DAILY_RECORD_KEY,{});
+  if(record.lastCompleted!==today){
+    const yesterday=new Date();yesterday.setHours(12,0,0,0);yesterday.setDate(yesterday.getDate()-1);
+    record.streak=record.lastCompleted===localDayKey(yesterday)?(Number(record.streak)||0)+1:1;
+    record.best=Math.max(Number(record.best)||0,record.streak);
+    record.lastCompleted=today;writeLocalJson(DAILY_RECORD_KEY,record);
+  }
+  renderDailyChallenge();
+}
+async function startDailyChallenge(){
+  const button=$('startDailyChallenge');button.disabled=true;button.textContent='Finding today’s position…';
+  try{const pick=await getDailyPuzzle();currentLevel=pick.level;openPuzzle(pick.puzzle,pick.number,'daily');}
+  catch(error){$('dailyChallengeState').textContent=error.message||'Could not load today’s puzzle.';}
+  finally{button.disabled=false;renderDailyChallenge();}
+}
+
+/* =====================================================================
  *  UI: Home
  * ===================================================================== */
 async function drawLevels() {
@@ -1921,6 +2091,8 @@ function drawStats() {
   $('playbeststat').textContent = stats.best || 0;
   $('playaccuracyStat').textContent = total ? Math.round((stats.solved / total) * 100) + '%' : '—';
   $('playtotalstats').textContent = total ? `${total} attempts` : 'Start your first puzzle';
+  renderWeeklyActivity();
+  renderDailyChallenge();
 }
 
 /* =====================================================================
@@ -2268,7 +2440,8 @@ function showTargets(from, force) {
  * ===================================================================== */
 function cancelPuzzle() { puzzleToken++; stopAnalysis(); waitingForOpponent = false; }
 
-function openPuzzle(p, num) {
+function openPuzzle(p, num, mode='standard') {
+  activePuzzleMode=mode||'standard';
   pendingPuzzlePremove = null;
   const token = ++puzzleToken;
   stopAnalysis();
@@ -2285,6 +2458,8 @@ function openPuzzle(p, num) {
   $('tasktitle').textContent = mateT ? 'Mate in ' + mateT.slice(6) : (themes.includes('mate') ? 'Find the mate' : 'Find the best move');
   $('taskdesc').textContent = themes.length ? themes.map(prettyTheme).join(' · ') : 'Find the best continuation.';
   $('nextbtn').disabled = true;
+  $('nextbtn').textContent=activePuzzleMode==='daily'?'Finish challenge':activePuzzleMode==='saved'?'Back to library':'Next';
+  updateSavePuzzleButton();
   $('replybtn').classList.add('hidden');
   $('hinttext').textContent = 'Engine hint shows Stockfish’s best move. Legal moves highlights the selected piece.';
   solutionIndex = 0; waitingForOpponent = false; puzzleSolved = false; usedSolution = false;
@@ -2436,6 +2611,7 @@ function tryPlayerMove(cands, selectedPromotion) {
   selected = -1; hintTargets = new Set(); engineHL = null;
 
   if (!ok) {
+    rememberMissedPuzzle();
     stats.mistakes = (stats.mistakes || 0) + 1;
     stats.streak = 0;
     putMeta('stats', stats).catch(() => {});
@@ -2526,19 +2702,30 @@ async function finishPuzzle() {
       stats.solved = (stats.solved || 0) + 1;
       stats.streak = (stats.streak || 0) + 1;
       stats.best = Math.max(stats.best || 0, stats.streak);
+      recordPuzzleActivity();
       await putMeta('stats', stats);
       drawStats();
+      clearMissedPuzzle(currentPuzzle);
     }
-    const prog = Number(await getMeta('progress_' + currentLevel) || 0);
-    const nextProgress = Math.max(prog, currentPuzzleNumber);
-    await putMeta('progress_' + currentLevel, nextProgress);
-    const remaining = Math.max(0, (levelCounts[currentLevel] || 0) - nextProgress);
-    $('resumeinfo').textContent = remaining
-      ? `Next: ${currentLevel} · ${(levelCounts[currentLevel] || 0).toLocaleString()} available`
-      : 'Level completed';
+    if(activePuzzleMode==='daily')completeDailyChallenge();
+    if(activePuzzleMode==='standard'){
+      const prog = Number(await getMeta('progress_' + currentLevel) || 0);
+      const nextProgress = Math.max(prog, currentPuzzleNumber);
+      await putMeta('progress_' + currentLevel, nextProgress);
+      const remaining = Math.max(0, (levelCounts[currentLevel] || 0) - nextProgress);
+      $('resumeinfo').textContent = remaining
+        ? `Next: ${currentLevel} · ${(levelCounts[currentLevel] || 0).toLocaleString()} available`
+        : 'Level completed';
+    }
+    $('nextbtn').textContent=activePuzzleMode==='daily'?'Finish challenge':activePuzzleMode==='saved'?'Back to library':'Next puzzle';
   } catch (e) { console.warn('Could not save progress', e); }
 }
 
+function advanceFromPuzzle(){
+  if(activePuzzleMode==='daily'){show('home');$('puzzlesHome').classList.remove('hidden');return;}
+  if(activePuzzleMode==='saved'){openPuzzleLibrary(libraryMode);return;}
+  openNextPuzzle();
+}
 async function openNextPuzzle() {
   const count = levelCounts[currentLevel] ?? await countLevel(currentLevel);
   const nextNumber = currentPuzzleNumber + 1;
@@ -2617,7 +2804,13 @@ $('resume').onclick = async () => {
 $('prevPage').onclick = () => openLevel(currentLevel, Math.max(0, listPage - 1));
 $('nextPage').onclick = () => openLevel(currentLevel, listPage + 1);
 $('flip').onclick = () => { flipped = !flipped; renderBoard(); };
-$('resetbtn').onclick = () => { if (currentPuzzle) openPuzzle(currentPuzzle, currentPuzzleNumber); };
+$('resetbtn').onclick = () => { if (currentPuzzle) openPuzzle(currentPuzzle, currentPuzzleNumber,activePuzzleMode); };
+$('savePuzzleBtn').onclick = toggleSavedPuzzle;
+$('startDailyChallenge').onclick = () => startDailyChallenge();
+$('openPuzzleLibrary').onclick = () => openPuzzleLibrary('saved');
+$('savedBack').onclick = () => returnToPuzzleHome();
+$('librarySavedTab').onclick = () => openPuzzleLibrary('saved');
+$('libraryMissedTab').onclick = () => openPuzzleLibrary('missed');
 $('hintbtn').onclick = () => {
   if (!game) return;
   if (!engineWorker) initStockfish();
@@ -2651,7 +2844,7 @@ $('cancelPromotion').onclick = () => {
   selected = -1;
   renderBoard();
 };
-$('nextbtn').onclick = openNextPuzzle;
+$('nextbtn').onclick = advanceFromPuzzle;
 $('boardtheme').onchange = () => { applyBoardTheme(); saveSetting('boardtheme', $('boardtheme').value); renderOnlineBoard(); window.ChessSamaModes?.refreshBoards?.(); };
 $('piecestyle').onchange = () => { pieceStyle = $('piecestyle').value; saveSetting('piecestyle', pieceStyle); renderBoard(); renderOnlineBoard(); window.ChessSamaModes?.refreshBoards?.(); };
 for (const id of ['hints', 'auto', 'sound', 'legalmoves', 'hidePuzzleEval', 'expertMode']) $(id).onchange = () => { saveSetting(id, $(id).checked ? '1' : '0'); if (id === 'hidePuzzleEval') applyPuzzleEvalVisibility(); if (id === 'legalmoves') { renderBoard(); renderOnlineBoard(); window.ChessSamaModes?.refreshBoards?.(); } };
