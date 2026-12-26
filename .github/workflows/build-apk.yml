@@ -37,19 +37,24 @@ jobs:
         with:
           packages: platform-tools platforms;android-36 build-tools;36.0.0
 
-      - name: Verify release signing secrets
+      - name: Check release signing secrets
+        id: signing
         env:
           KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
-          test -n "$KEYSTORE" || (echo "::error::Add ANDROID_KEYSTORE_BASE64 in GitHub Actions secrets." && exit 1)
-          test -n "$STORE_PASSWORD" || (echo "::error::Add ANDROID_KEYSTORE_PASSWORD in GitHub Actions secrets." && exit 1)
-          test -n "$KEY_ALIAS" || (echo "::error::Add ANDROID_KEY_ALIAS in GitHub Actions secrets." && exit 1)
-          test -n "$KEY_PASSWORD" || (echo "::error::Add ANDROID_KEY_PASSWORD in GitHub Actions secrets." && exit 1)
+          if [ -n "$KEYSTORE" ] && [ -n "$STORE_PASSWORD" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASSWORD" ]; then
+            echo "release=true" >> "$GITHUB_OUTPUT"
+            echo "Release signing key found."
+          else
+            echo "release=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::Release signing key is not configured. Building a debug APK for device testing; this APK is not for Galaxy Store submission."
+          fi
 
       - name: Restore release signing key
+        if: steps.signing.outputs.release == 'true'
         env:
           KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
         run: |
@@ -131,6 +136,7 @@ jobs:
           PY
 
       - name: Configure Android release signing
+        if: steps.signing.outputs.release == 'true'
         env:
           STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
@@ -169,6 +175,7 @@ jobs:
           PY
 
       - name: Build signed release APK
+        if: steps.signing.outputs.release == 'true'
         env:
           STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
@@ -179,15 +186,23 @@ jobs:
           ./gradlew assembleRelease
 
       - name: Verify APK signature
+        if: steps.signing.outputs.release == 'true'
         run: |
           APK="android/app/build/outputs/apk/release/app-release.apk"
           test -s "$APK"
           apksigner verify --verbose "$APK"
 
-      - name: Upload signed release APK
+      - name: Build debug APK for testing
+        if: steps.signing.outputs.release != 'true'
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: Chess-sama-release-APK
-          path: android/app/build/outputs/apk/release/app-release.apk
+          name: ${{ steps.signing.outputs.release == 'true' && 'Chess-sama-release-APK' || 'Chess-sama-debug-APK-testing-only' }}
+          path: ${{ steps.signing.outputs.release == 'true' && 'android/app/build/outputs/apk/release/app-release.apk' || 'android/app/build/outputs/apk/debug/app-debug.apk' }}
           if-no-files-found: error
           retention-days: 30
