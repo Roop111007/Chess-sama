@@ -332,16 +332,16 @@ body.settings-screen-active{overflow:hidden}
 #onlineBoard .online-premove-target:after{content:'';position:absolute;inset:0;background:linear-gradient(135deg,#9cddff55,#1676c955);pointer-events:none}
 
 /* Mobile account form: stack controls so they remain readable and tappable. */
-#requiredPlayerAccount .account-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-#requiredPlayerAccount .account-fields input{width:100%;min-width:0;min-height:50px;padding:12px 14px;font-size:16px}
-#requiredPlayerAccount .account-fields button{min-height:50px;padding:10px 12px}
-#requiredPlayerAccount .username-fields{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px}
-#requiredPlayerAccount #chatUsername{width:100%;min-width:0;min-height:50px;padding:12px 14px;font-size:16px}
+#playerAccountSettings .account-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#playerAccountSettings .account-fields input{width:100%;min-width:0;min-height:50px;padding:12px 14px;font-size:16px}
+#playerAccountSettings .account-fields button{min-height:50px;padding:10px 12px}
+#playerAccountSettings .username-fields{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px}
+#playerAccountSettings #chatUsername{width:100%;min-width:0;min-height:50px;padding:12px 14px;font-size:16px}
 @media(max-width:600px){
- #requiredPlayerAccount{padding:18px!important}
- #requiredPlayerAccount .account-fields,#requiredPlayerAccount .username-fields{grid-template-columns:minmax(0,1fr)}
- #requiredPlayerAccount .account-fields button,#requiredPlayerAccount .username-fields button{width:100%;min-height:50px}
- #requiredPlayerAccount h3{font-size:21px}
+ #playerAccountSettings{padding:18px!important}
+ #playerAccountSettings .account-fields,#playerAccountSettings .username-fields{grid-template-columns:minmax(0,1fr)}
+ #playerAccountSettings .account-fields button,#playerAccountSettings .username-fields button{width:100%;min-height:50px}
+ #playerAccountSettings h3{font-size:21px}
 }
 
 /* Review colours mirror Learn mode: blunders are black, then descending quality. */
@@ -364,17 +364,17 @@ body.settings-screen-active{overflow:hidden}
 #reviewBoard .online-square.review-genius{background:#075985!important;box-shadow:inset 0 0 0 4px #38bdf8!important}
 
 /* Accessible, larger account controls and explicit account actions. */
-#requiredPlayerAccount .account-fields,#requiredPlayerAccount .username-fields{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
-#requiredPlayerAccount .account-fields label,#requiredPlayerAccount .username-fields label{font-size:16px;font-weight:800;line-height:1.35;margin-top:5px}
-#requiredPlayerAccount .account-fields input,#requiredPlayerAccount .username-fields input{box-sizing:border-box;width:100%;min-width:0;min-height:56px;padding:14px 16px;font-size:18px!important;line-height:1.3;border-radius:12px}
-#requiredPlayerAccount .account-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:8px}
-#requiredPlayerAccount .account-actions button,#requiredPlayerAccount .username-fields button{min-height:54px;font-size:16px;font-weight:750;padding:12px 14px}
-#requiredPlayerAccount button:disabled{opacity:.65;cursor:wait}
-#requiredPlayerAccount #accountRequirementStatus{font-size:14px;line-height:1.5;margin-top:12px;overflow-wrap:anywhere}
+#playerAccountSettings .account-fields,#playerAccountSettings .username-fields{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+#playerAccountSettings .account-fields label,#playerAccountSettings .username-fields label{font-size:16px;font-weight:800;line-height:1.35;margin-top:5px}
+#playerAccountSettings .account-fields input,#playerAccountSettings .username-fields input{box-sizing:border-box;width:100%;min-width:0;min-height:56px;padding:14px 16px;font-size:18px!important;line-height:1.3;border-radius:12px}
+#playerAccountSettings .account-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:8px}
+#playerAccountSettings .account-actions button,#playerAccountSettings .username-fields button{min-height:54px;font-size:16px;font-weight:750;padding:12px 14px}
+#playerAccountSettings button:disabled{opacity:.65;cursor:wait}
+#playerAccountSettings #accountRequirementStatus{font-size:14px;line-height:1.5;margin-top:12px;overflow-wrap:anywhere}
 @media(max-width:600px){
- #requiredPlayerAccount .account-actions{grid-template-columns:minmax(0,1fr)}
- #requiredPlayerAccount .account-actions button,#requiredPlayerAccount .username-fields button{width:100%}
- #requiredPlayerAccount .account-fields input,#requiredPlayerAccount .username-fields input{font-size:18px!important;min-height:58px}
+ #playerAccountSettings .account-actions{grid-template-columns:minmax(0,1fr)}
+ #playerAccountSettings .account-actions button,#playerAccountSettings .username-fields button{width:100%}
+ #playerAccountSettings .account-fields input,#playerAccountSettings .username-fields input{font-size:18px!important;min-height:58px}
 }
 
 /* Online premove previews: visible blue overlays with a stronger tint for later queued moves. */
@@ -382,10 +382,10 @@ body.settings-screen-active{overflow:hidden}
 #onlineBoard .online-premove-target{background:#72c7ff!important;background:rgba(36,139,255,var(--online-premove-alpha,.34))!important;box-shadow:inset 0 0 0 3px #4baaff!important}
 #onlineBoard .online-premove-target:after{content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(156,221,255,.25),rgba(22,118,201,.24));pointer-events:none}
 #onlineBoard .online-premove-target{outline:2px solid rgba(32,135,255,.75);outline-offset:-2px}
-#requiredPlayerAccount #accountRequirementStatus{font-size:15px;line-height:1.55;overflow-wrap:anywhere}
+#playerAccountSettings #accountRequirementStatus{font-size:15px;line-height:1.55;overflow-wrap:anywhere}
 
-#requiredPlayerAccount .account-actions{grid-template-columns:1fr!important}
-#requiredPlayerAccount #googleSignIn{font-size:18px!important;min-height:58px!important;font-weight:850}
+#playerAccountSettings .account-actions{grid-template-columns:1fr!important}
+#playerAccountSettings #googleSignIn{font-size:18px!important;min-height:58px!important;font-weight:850}
 
 /* Desktop experience: retain the compact touch layout on phones, but use the
    available monitor width for a deliberate board + controls workspace. */
@@ -409,8 +409,8 @@ body.settings-screen-active{overflow:hidden}
   .levelgrid { grid-template-columns:repeat(3,minmax(0,1fr)); }
   .match-home { max-width:1200px; margin:0 auto; }
   #matchHome > .panel:first-child { max-width:900px; margin:0 auto 18px; }
-  #requiredPlayerAccount { max-width:100%; }
-  #requiredPlayerAccount .account-fields { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  #playerAccountSettings { max-width:100%; }
+  #playerAccountSettings .account-fields { grid-template-columns:repeat(2,minmax(0,1fr)); }
   #onlineGame:not(.online-game-fullscreen) { max-width:1200px; margin:22px auto; }
   #onlineGame:not(.online-game-fullscreen) #onlineBoard { max-width:min(68vh,720px)!important; }
   .play-screen { display:grid; grid-template-columns:minmax(0,min(68vh,760px)) minmax(340px,430px); grid-template-rows:auto auto auto 1fr; align-items:start; justify-content:center; column-gap:42px; row-gap:16px; max-width:1280px; min-height:0; margin:0 auto; padding:26px 28px 42px; }
@@ -1194,23 +1194,24 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,te
           <option value="carved">Carved</option><option value="minimal">Minimal</option><option value="mono">Monochrome</option><option value="pixel">Pixel style</option>
         </select></label>
       </div>
+      <section id="playerAccountSettings" class="panel" style="margin-top:16px;padding:16px">
+        <h2>Player account</h2>
+        <p class="small muted">Add an account to play online. You can sign in to a different account here at any time.</p>
+        <div class="account-fields">
+          <label for="accountEmail">Email address</label><input id="accountEmail" type="email" autocomplete="email" placeholder="you@example.com">
+          <label for="accountPassword">Password</label><input id="accountPassword" type="password" autocomplete="current-password" placeholder="At least 8 characters">
+          <div class="account-actions"><button id="googleSignIn" class="primary" type="button">Continue with Google</button><button id="accountButton" type="button">Add account with email</button><button id="accountSignIn" type="button">Sign in with email</button></div>
+        </div>
+        <div class="username-fields hidden" style="margin-top:12px"><label for="chatUsername">Player username</label><input id="chatUsername" maxlength="18" autocomplete="username" placeholder="3–18 letters, numbers or _"><button id="saveChatUsername" type="button">Save username</button></div>
+        <div class="row" style="margin-top:12px"><button id="switchAccount" type="button" class="ghost hidden">Switch account / sign out</button></div>
+        <div class="small muted" id="accountRequirementStatus" aria-live="polite">No player account connected. Add an account or sign in to play online.</div>
+      </section>
     </div>
     </div>
     <section id="matchHome" class="match-home hidden">
       <div class="panel">
         <h2>Play online</h2><p>Find an opponent or create a private room.</p>
         <label class="setting">Time control <select id="matchTime"><option>1+0</option><option>3+0</option><option>3+2</option><option selected>5+0</option><option>10+0</option><option>15+10</option></select></label>
-        <section id="requiredPlayerAccount" class="panel" style="margin-top:12px;padding:14px">
-          <h3>Required player account</h3>
-          <p class="small muted">A verified email account and unique username are required before you can enter online matchmaking. This lets moderators identify and suspend abusive accounts.</p>
-          <div class="account-fields">
-            <label for="accountEmail">Email address</label><input id="accountEmail" type="email" autocomplete="email" placeholder="you@example.com">
-            <label for="accountPassword">Password</label><input id="accountPassword" type="password" autocomplete="current-password" placeholder="At least 8 characters">
-            <div class="account-actions"><button id="googleSignIn" class="primary" type="button">Continue with Google</button><button id="accountButton" type="button">Create / link with email</button><button id="accountSignIn" type="button">Sign in with email</button></div>
-          </div>
-          <div class="username-fields" style="margin-top:12px"><label for="chatUsername">Player username</label><input id="chatUsername" maxlength="18" autocomplete="username" placeholder="3–18 letters, numbers or _"><button id="saveChatUsername" type="button">Save username</button></div>
-          <div class="small muted" id="accountRequirementStatus">Link or sign in to a permanent account, then save your username.</div>
-        </section>
         <div class="row" style="margin-top:14px"><button class="primary" id="findMatch">Find opponent</button><button id="createRoom">Create private room</button></div>
         <div class="row" style="margin-top:12px"><input id="roomCodeInput" maxlength="6" placeholder="Room code" aria-label="Room code" style="min-width:0;flex:1;text-transform:uppercase"><button id="joinRoom">Join room</button></div>
         <div class="status" id="matchStatus" aria-live="polite">Open Match to connect.</div>
@@ -3049,20 +3050,16 @@ async function ensureChatProfile(){
  const {data:profile,error:profileError}=await multiplayer.from('chess_profiles').select('username').eq('user_id',user.id).maybeSingle();if(profileError)throw profileError;
  const valid=!!profile?.username&&/^[A-Za-z0-9_]{3,18}$/.test(profile.username);
  if(valid)$('chatUsername').value=profile.username;
- const accountBox=$('requiredPlayerAccount');
+ const accountBox=$('playerAccountSettings');
  if(accountBox){
-  accountBox.classList.remove('hidden');
   const authFields=accountBox.querySelector('.account-fields');
   const usernameFields=accountBox.querySelector('.username-fields');
   if(authFields)authFields.classList.toggle('hidden',!user.is_anonymous);
   if(usernameFields)usernameFields.classList.toggle('hidden',user.is_anonymous||valid);
-  if(!user.is_anonymous){
-   $('accountRequirementStatus').textContent=valid
-    ? '✓ Account ready — signed in as '+profile.username+'. Your username is saved and online matchmaking is unlocked.'
-    : 'Google account connected. Choose a player username below, then press Save username to finish setup.';
-  }else{
-   $('accountRequirementStatus').textContent='Link or sign in to a permanent account, then save your username.';
-  }
+  $('switchAccount')?.classList.toggle('hidden',user.is_anonymous);
+  $('accountRequirementStatus').textContent=!user.is_anonymous
+   ? (valid?'✓ Signed in as '+profile.username+'. Online matchmaking is unlocked.':'Account connected. Choose a player username below and save it to unlock online play.')
+   : 'Temporary session only. Add an email or Google account to play online.';
  }
  return user;
 }
@@ -3077,11 +3074,11 @@ async function saveChatUsername(){
  if(error){if(/duplicate|unique/i.test(error.message||''))throw Error('That username is already taken. Choose another one.');throw error;}
  const {data:verified,error:verifyError}=await multiplayer.from('chess_profiles').select('username').eq('user_id',user.id).maybeSingle();
  if(verifyError)throw verifyError;if(verified?.username!==username)throw Error('Username save could not be verified. Please try again.');
- const accountBox=$('requiredPlayerAccount');
+ const accountBox=$('playerAccountSettings');
  if(accountBox){
-  accountBox.classList.remove('hidden');
   accountBox.querySelector('.account-fields')?.classList.add('hidden');
   accountBox.querySelector('.username-fields')?.classList.add('hidden');
+  $('switchAccount')?.classList.remove('hidden');
  }
  setAccountStatus('✓ Account ready — signed in as '+username+'. Your username is saved and online matchmaking is unlocked.');
  $('chatMessages').textContent='Username saved as '+username+'.';
@@ -3203,6 +3200,16 @@ async function withAccountAction(buttonId,work,loadingText){
  try{await work();}
  catch(e){setAccountStatus(e?.message||'Account action failed. Please try again.',true);}
  finally{accountActionBusy=false;if(button){button.disabled=false;button.textContent=old;}}
+}
+async function switchPlayerAccount(){
+ const client=getMultiplayerClient();
+ const {error}=await client.auth.signOut();if(error)throw error;
+ $('accountEmail').value='';$('accountPassword').value='';$('chatUsername').value='';
+ $('playerAccountSettings').querySelector('.account-fields')?.classList.remove('hidden');
+ $('playerAccountSettings').querySelector('.username-fields')?.classList.add('hidden');
+ $('switchAccount')?.classList.add('hidden');
+ setAccountStatus('Signed out. Enter the other account details or continue with Google to switch accounts.');
+ if(onlineMatch){closeVoice();if(onlineChannel)multiplayer.removeChannel(onlineChannel);if(onlinePoll)clearInterval(onlinePoll);onlineMatch=null;onlineChess=null;$('onlineGame').classList.add('hidden');}
 }
 async function saveAccountOrSignIn(){
  await initMultiplayer();
@@ -3436,6 +3443,7 @@ $('accountButton').onclick=()=>withAccountAction('accountButton',saveAccountOrSi
 $('googleSignIn').onclick=()=>withAccountAction('googleSignIn',signInWithGoogle,'Opening Google…');
 $('accountSignIn').onclick=()=>withAccountAction('accountSignIn',signInPermanentAccount,'Signing in…');
 $('saveChatUsername').onclick=()=>withAccountAction('saveChatUsername',saveChatUsername,'Saving…');
+$('switchAccount').onclick=()=>withAccountAction('switchAccount',switchPlayerAccount,'Switching…');
 $('refreshReports').onclick=()=>refreshModerationReports().catch(e=>matchMessage(e.message,true));
 
 
