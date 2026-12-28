@@ -471,6 +471,7 @@ async function review(row){
  let sourceMoves=Array.isArray(row.moves)?row.moves.slice():[];
  if(!sourceMoves.length&&row.pgn){try{const parsed=new Chess();if(parsed.load_pgn(row.pgn)){sourceMoves=parsed.history();}}catch(_){}}
  for(const san of sourceMoves){sides.push(g.turn());try{const played=g.move(san);if(!played)break;moves.push(played.san);fens.push(g.fen());}catch(_){break;}}
+ row={...row,moves};
  if(!moves.length){$('reviewSummary').textContent='This game has no moves to review.';return;}
  let out=moves.map((san,ply)=>({san,loss:0,label:'Analysing',ply,score:0,bestmove:'',continuation:[]}));
  reviewRows=out;
