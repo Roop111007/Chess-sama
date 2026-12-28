@@ -1106,6 +1106,42 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,te
 .review-export-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:10px 0}
 .review-export-actions button{min-width:0}
 @media(max-width:420px){.board-coordinate{font-size:8px}.review-export-actions button{font-size:12px;padding:10px 6px}}
+
+/* Full-screen local pass-and-play workspace */
+#localPlayHome.local-workspace{position:fixed;inset:0;z-index:30;width:100vw;height:100dvh;max-width:none;margin:0;padding:12px clamp(10px,2vw,28px) 18px;overflow:auto;background:#0b1220;box-sizing:border-box}
+body:has(#localPlayHome:not(.hidden))>header{display:none}
+body:has(#localPlayHome:not(.hidden))>main{max-width:none;width:100%;height:100dvh;margin:0;padding:0;overflow:hidden}
+.local-topbar{height:48px;display:flex;align-items:center;justify-content:space-between;gap:12px;max-width:1400px;margin:0 auto 8px}
+.local-layout{display:grid;grid-template-columns:minmax(0, min( min(68vh, calc(100dvh - 100px)), 900px)) minmax(260px,360px);justify-content:center;align-items:center;gap:clamp(18px,3vw,44px);max-width:1400px;margin:0 auto}
+.local-board-column{min-width:0}
+#localTurn{text-align:center;margin:0 auto 8px;min-height:28px}
+#localBoard{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:repeat(8,minmax(0,1fr));width:min(100%,calc(100dvh - 100px));aspect-ratio:1;margin:0 auto;border-radius:8px;overflow:hidden;touch-action:manipulation;box-shadow:0 12px 36px #0007}
+.local-square{position:relative;display:flex;align-items:center;justify-content:center;min-width:0;min-height:0;aspect-ratio:1;border:0;border-radius:0;padding:0;line-height:1;font:clamp(24px, min(7.2vw, 8vh), 76px) "Segoe UI Symbol","Noto Sans Symbols 2",serif}
+.local-square.selected{outline:4px solid #f3c969;outline-offset:-4px;z-index:1}
+.local-white-piece{color:#fffdf4;text-shadow:0 1px 3px #222}
+.local-black-piece{color:#151515;text-shadow:0 0 2px #fff}
+.local-legal-dot{position:absolute;width:22%;height:22%;border-radius:50%;background:#173a2c88;pointer-events:none}
+.local-side{align-self:stretch;min-width:0;max-height:min(78vh,780px);overflow:auto;background:#141e30;border:1px solid #ffffff20;border-radius:16px;padding:16px}
+.local-control-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.local-side h3{margin:20px 0 10px;font-size:16px}
+.local-history{display:flex;align-content:flex-start;align-items:center;flex-wrap:wrap;gap:6px;min-height:76px;max-height:35vh;overflow:auto;padding:10px;background:#0b1220;border-radius:10px}
+.local-move-number{color:#9eacc2;font-size:13px;margin-left:4px}
+.local-move{padding:5px 8px;min-height:30px}
+.local-review-button{width:100%;margin-top:12px}
+.local-review-panel{margin-top:14px;padding:12px;border:1px solid #ffffff20;border-radius:10px}
+.local-review-nav{display:grid;grid-template-columns:1fr auto 1fr;gap:6px;align-items:center;margin:10px 0}
+.local-review-nav span{text-align:center;font-size:12px;color:#cbd5e1}
+#localReviewExit{width:100%}
+@media(max-width:760px){
+ #localPlayHome.local-workspace{padding:8px 8px 24px}
+ .local-topbar{height:42px}
+ .local-layout{display:flex;flex-direction:column;align-items:stretch;gap:12px}
+ #localTurn{margin-bottom:6px}
+ #localBoard{width:min(100%,calc(100vw - 16px),calc(100dvh - 190px));}
+ .local-side{width:100%;max-height:none;overflow:visible;padding:12px}
+ .local-history{max-height:180px}
+}
+
 </style>
 </head>
 <body>
@@ -1259,16 +1295,35 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,te
     </div>
   </section>
 
-  <section id="localPlayHome" class="hidden">
-    <div class="panel" style="max-width:900px;margin:0 auto">
-      <div class="bar"><button type="button" class="ghost" id="localBack">← Home</button><strong>PLAY IN PERSON</strong><button type="button" id="localFlip">Flip board</button></div>
-      <p>Two players · One device · No account required</p>
-      <div id="localTurn" class="status" aria-live="polite">White to move</div>
-      <div id="localBoard" style="display:grid;grid-template-columns:repeat(8,minmax(0,1fr));width:min(100%,620px);aspect-ratio:1;margin:0 auto;border-radius:10px;overflow:hidden;touch-action:manipulation"></div>
-      <div class="row" style="justify-content:center;margin-top:14px">
-        <button type="button" id="localUndo">Undo move</button><button type="button" id="localRestart">New game</button>
+  <section id="localPlayHome" class="hidden local-workspace">
+    <div class="local-topbar">
+      <button type="button" class="ghost" id="localBack">← Home</button>
+      <strong>PLAY IN PERSON</strong>
+      <button type="button" id="localFlip">Flip board</button>
+    </div>
+    <div class="local-layout">
+      <div class="local-board-column">
+        <div id="localTurn" class="status" aria-live="polite">White to move</div>
+        <div id="localBoard" role="group" aria-label="Local chess board"></div>
       </div>
-      <p id="localMoves" class="small muted" style="text-align:center;overflow-wrap:anywhere;margin-top:12px">Moves will appear here.</p>
+      <aside class="local-side">
+        <div class="local-control-row">
+          <button type="button" id="localUndo">Undo</button>
+          <button type="button" id="localRestart">New game</button>
+        </div>
+        <h3>Move history</h3>
+        <div id="localMoves" class="local-history" aria-live="polite">No moves yet.</div>
+        <button type="button" id="localReview" class="local-review-button" disabled>Review game</button>
+        <div id="localReviewPanel" class="local-review-panel hidden">
+          <strong>Game review</strong>
+          <div class="local-review-nav">
+            <button type="button" id="localReviewPrev">← Previous</button>
+            <span id="localReviewStep">Start position</span>
+            <button type="button" id="localReviewNext">Next →</button>
+          </div>
+          <button type="button" id="localReviewExit" class="ghost">Return to live game</button>
+        </div>
+      </aside>
     </div>
   </section>
 
@@ -3596,70 +3651,81 @@ $('downloadTab').onclick=()=>{
 /* =====================================================================
  *  Local pass-and-play chess (no account or network required)
  * ===================================================================== */
-let localChess=null, localSelected=null, localFlipped=false, localHistory=[];
+let localChess=null,localSelected=null,localFlipped=false,localHistory=[],localReviewPly=0,localReviewing=false;
 const localGlyph={wk:'♔',wq:'♕',wr:'♖',wb:'♗',wn:'♘',wp:'♙',bk:'♚',bq:'♛',br:'♜',bb:'♝',bn:'♞',bp:'♟'};
 function localStatus(){
-  const el=$('localTurn'); if(!localChess||!el)return;
-  if(localChess.in_checkmate()) el.textContent='Checkmate · '+(localChess.turn()==='w'?'Black':'White')+' wins!';
-  else if(localChess.in_stalemate()) el.textContent='Draw · Stalemate.';
-  else if(localChess.in_draw()) el.textContent='Draw · Game drawn.';
-  else el.textContent=(localChess.turn()==='w'?'White':'Black')+' to move'+(localChess.in_check()?' · Check':'');
+ const el=$('localTurn');if(!localChess||!el)return;
+ if(localReviewing){el.textContent='Reviewing game · live position is preserved';return;}
+ if(localChess.in_checkmate())el.textContent='Checkmate · '+(localChess.turn()==='w'?'Black':'White')+' wins!';
+ else if(localChess.in_stalemate())el.textContent='Draw · Stalemate.';
+ else if(localChess.in_draw())el.textContent='Draw · Game drawn.';
+ else el.textContent=(localChess.turn()==='w'?'White':'Black')+' to move'+(localChess.in_check()?' · Check':'');
 }
-function renderLocalBoard(){
-  if(!localChess)return;
-  const root=$('localBoard');root.innerHTML='';
-  const files='abcdefgh', ranks='12345678';
-  const order=[];
-  for(let r=0;r<8;r++)for(let c=0;c<8;c++){
-    const file=localFlipped?7-c:c, rank=localFlipped?r:7-r;
-    order.push(files[file]+ranks[rank]);
-  }
-  const legal=localSelected?localChess.moves({square:localSelected,verbose:true}).map(m=>m.to):[];
-  order.forEach((square)=>{
-    const file=files.indexOf(square[0]),rank=Number(square[1])-1,p=localChess.get(square);
-    const b=document.createElement('button');b.type='button';
-    b.style.cssText='position:relative;display:flex;align-items:center;justify-content:center;min-width:0;aspect-ratio:1;border:0;border-radius:0;padding:0;line-height:1;font:clamp(25px,8vw,64px) "Segoe UI Symbol","Noto Sans Symbols 2",serif;color:'+(p?.color==='w'?'#fffdf4':'#151515')+';text-shadow:'+(p?.color==='w'?'0 1px 2px #222':'0 0 2px #fff')+';background:'+((file+rank)%2?'#e9edf3':'#7892a7')+';outline:'+(localSelected===square?'4px solid #f3c969':'none')+';outline-offset:-4px';
-    if(p)b.textContent=localGlyph[p.color+p.type];
-    if(legal.includes(square)){const dot=document.createElement('span');dot.style.cssText='position:absolute;width:22%;height:22%;border-radius:50%;background:#173a2c88;pointer-events:none';b.appendChild(dot);}
-    b.setAttribute('aria-label',square+(p?' '+p.type:''));
-    b.onclick=()=>localSquareClick(square);root.appendChild(b);
-  });
-  localStatus();
-  const history=localChess.history();
-  $('localMoves').textContent=history.length?history.reduce((a,m,i)=>a+(i%2===0?(Math.floor(i/2)+1)+'. ':'')+m+' ', ''):'Moves will appear here.';
-  $('localUndo').disabled=!history.length;
+function localRenderHistory(){
+ const root=$('localMoves');if(!root)return;root.innerHTML='';
+ if(!localHistory.length){root.textContent='No moves yet.';$('localReview').disabled=true;return;}
+ localHistory.forEach((m,i)=>{
+  if(i%2===0){const n=document.createElement('span');n.className='local-move-number';n.textContent=(Math.floor(i/2)+1)+'.';root.appendChild(n);}
+  const b=document.createElement('button');b.type='button';b.className='local-move';b.textContent=m.san;b.title='Review after '+m.san;
+  b.onclick=()=>{localReviewing=true;localReviewPly=i+1;$('localReviewPanel').classList.remove('hidden');localRenderBoard();};
+  root.appendChild(b);
+ });
+ $('localReview').disabled=false;
+}
+function localRenderBoard(){
+ if(!localChess)return;
+ const root=$('localBoard');root.innerHTML='';
+ const viewGame=new Chess();
+ if(localReviewing){for(let i=0;i<localReviewPly;i++)viewGame.move(localHistory[i].san);}
+ const shown=localReviewing?viewGame:localChess;
+ const files='abcdefgh',ranks='12345678',legal=(!localReviewing&&localSelected)?localChess.moves({square:localSelected,verbose:true}).map(m=>m.to):[];
+ for(let r=0;r<8;r++)for(let c=0;c<8;c++){
+  const file=localFlipped?7-c:c,rank=localFlipped?r:7-r,square=files[file]+ranks[rank],p=shown.get(square);
+  const b=document.createElement('button');b.type='button';
+  b.className='local-square';b.style.background=(file+rank)%2?'#7892a7':'#e9edf3';
+  if(p){b.textContent=localGlyph[p.color+p.type];b.classList.add(p.color==='w'?'local-white-piece':'local-black-piece');}
+  if(!localReviewing&&localSelected===square)b.classList.add('selected');
+  if(legal.includes(square)){const dot=document.createElement('span');dot.className='local-legal-dot';b.appendChild(dot);}
+  b.setAttribute('aria-label',square+(p?' '+p.type:''));b.disabled=localReviewing;b.onclick=()=>localSquareClick(square);root.appendChild(b);
+ }
+ localStatus();localRenderHistory();
+ if(localReviewing){
+  $('localReviewPanel').classList.remove('hidden');
+  $('localReviewStep').textContent=localReviewPly===0?'Start position': 'Move '+localReviewPly+' of '+localHistory.length;
+  $('localReviewPrev').disabled=localReviewPly===0;$('localReviewNext').disabled=localReviewPly>=localHistory.length;
+ }
 }
 function localSquareClick(square){
-  if(!localChess||localChess.game_over())return;
-  const piece=localChess.get(square);
-  if(localSelected){
-    const options=localChess.moves({square:localSelected,verbose:true}).filter(m=>m.to===square);
-    if(options.length){
-      let promotion;
-      if(options.some(m=>m.flags.includes('p'))){promotion=(prompt('Promote to: q (Queen), r (Rook), b (Bishop), n (Knight)','q')||'q').toLowerCase();if(!['q','r','b','n'].includes(promotion))promotion='q';}
-      const move=localChess.move({from:localSelected,to:square,...(promotion?{promotion}:{})});
-      if(move)localSelected=null;
-      renderLocalBoard();return;
-    }
+ if(!localChess||localChess.game_over()||localReviewing)return;
+ const piece=localChess.get(square);
+ if(localSelected){
+  const options=localChess.moves({square:localSelected,verbose:true}).filter(m=>m.to===square);
+  if(options.length){
+   let promotion='q';if(options.some(m=>m.flags.includes('p'))){promotion=(prompt('Promote to: q (Queen), r (Rook), b (Bishop), n (Knight)','q')||'q').toLowerCase();if(!['q','r','b','n'].includes(promotion))promotion='q';}
+   const move=localChess.move({from:localSelected,to:square,promotion});if(move){localHistory.push({san:move.san,fen:localChess.fen()});localSelected=null;}
+   localRenderBoard();return;
   }
-  localSelected=piece&&piece.color===localChess.turn()?square:null;
-  renderLocalBoard();
+ }
+ localSelected=piece&&piece.color===localChess.turn()?square:null;localRenderBoard();
 }
-function startLocalGame(){localChess=new Chess();localSelected=null;localFlipped=false;renderLocalBoard();}
+function startLocalGame(){
+ localChess=new Chess();localSelected=null;localFlipped=false;localHistory=[];localReviewing=false;localReviewPly=0;
+ $('localReviewPanel').classList.add('hidden');localRenderBoard();
+}
+function localExitReview(){localReviewing=false;localReviewPly=0;$('localReviewPanel').classList.add('hidden');localSelected=null;localRenderBoard();}
 $('localTab').onclick=()=>{
-  window.ChessSamaReleasePuzzleEngine?.();window.ChessSamaModes?.releaseEngine();
-  show('localPlayHome');
-  ['puzzlesTab','matchTab','botTab','downloadTab'].forEach(id=>$(id).classList.remove('active'));
-  $('localTab').classList.add('active');
-  startLocalGame();
+ window.ChessSamaReleasePuzzleEngine?.();window.ChessSamaModes?.releaseEngine();
+ show('localPlayHome');['puzzlesTab','matchTab','botTab','downloadTab'].forEach(id=>$(id).classList.remove('active'));
+ $('localTab').classList.add('active');startLocalGame();
 };
-$('localBack').onclick=()=>{
-  show('home');$('localTab').classList.remove('active');$('puzzlesTab').classList.add('active');
-  $('puzzlesHome').classList.remove('hidden');$('botHome').classList.add('hidden');$('matchHome').classList.add('hidden');
-};
-$('localFlip').onclick=()=>{localFlipped=!localFlipped;renderLocalBoard();};
-$('localUndo').onclick=()=>{if(localChess){localChess.undo();localSelected=null;renderLocalBoard();}};
-$('localRestart').onclick=()=>{if(confirm('Start a new game? The current game will be lost.'))startLocalGame();};
+$('localBack').onclick=()=>{show('home');$('localTab').classList.remove('active');$('puzzlesTab').classList.add('active');$('puzzlesHome').classList.remove('hidden');$('botHome').classList.add('hidden');$('matchHome').classList.add('hidden');};
+$('localFlip').onclick=()=>{localFlipped=!localFlipped;localRenderBoard();};
+$('localUndo').onclick=()=>{if(localChess&&!localReviewing&&localChess.undo()){localHistory.pop();localSelected=null;localRenderBoard();}};
+$('localRestart').onclick=()=>{if(confirm('Start a new game? The current game and its history will be cleared.'))startLocalGame();};
+$('localReview').onclick=()=>{if(localHistory.length){localReviewing=true;localReviewPly=0;localSelected=null;localRenderBoard();}};
+$('localReviewPrev').onclick=()=>{localReviewPly=Math.max(0,localReviewPly-1);localRenderBoard();};
+$('localReviewNext').onclick=()=>{localReviewPly=Math.min(localHistory.length,localReviewPly+1);localRenderBoard();};
+$('localReviewExit').onclick=localExitReview;
 
 async function init() {
   loadSettings();
