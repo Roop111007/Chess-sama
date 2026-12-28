@@ -3682,7 +3682,7 @@ function localRenderBoard(){
  for(let r=0;r<8;r++)for(let c=0;c<8;c++){
   const file=localFlipped?7-c:c,rank=localFlipped?r:7-r,square=files[file]+ranks[rank],p=shown.get(square);
   const b=document.createElement('button');b.type='button';
-  b.className='local-square';b.style.background=(file+rank)%2?'#7892a7':'#e9edf3';
+  b.className='local-square';b.style.background=(file+rank)%2?'#e9edf3':'#7892a7';
   if(p){b.textContent=localGlyph[p.color+p.type];b.classList.add(p.color==='w'?'local-white-piece':'local-black-piece');}
   if(!localReviewing&&localSelected===square)b.classList.add('selected');
   if(legal.includes(square)){const dot=document.createElement('span');dot.className='local-legal-dot';b.appendChild(dot);}
