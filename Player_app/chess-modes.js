@@ -23,7 +23,7 @@ function failEngine(reason, sourceWorker){
 }
 function initEngine(){
   if(worker||engineFailed)return;
-  const js=new URL('./stockfish/stockfish-19-lite-single.js',location.href).href;
+  const js=new URL('./stockfish/stockfish-19-single.js',location.href).href;
   status('Loading Stockfish engine…');
   let instance=null;
   try{
@@ -462,9 +462,16 @@ async function review(row){
    const label=loss<15?'Best':loss<40?'Excellent':loss<80?'Good':loss<150?'Inaccuracy':loss<300?'Mistake':'Blunder';
    const actor=row.game_type==='local'?(sides[i]==='w'?'White':'Black'):sides[i]===row.player_color?'You':row.game_type==='bot'?'Stockfish':'Opponent';
    const engineLine=before.pv?.length?before.pv:(before.bestmove?[before.bestmove]:[]);
+   const played=new Chess(fens[i]).move(moves[i]);
+   const playedUci=played?played.from+played.to+(played.promotion||''):'';
+   const matchesEngineBest=!!playedUci&&engineLine[0]===playedUci;
+   // If the played move is Stockfish's own top PV move, it cannot be labelled a mistake
+   // merely because two independent fixed-depth evaluations differ across the move.
+   const finalLoss=matchesEngineBest?0:loss;
+   const finalLabel=matchesEngineBest?'Best':label;
    const continuation=pvToSan(fens[i],engineLine).slice(0,8);
    const bestSan=continuation[0]||'Unavailable';
-   out.push({san:moves[i],loss,label,actor,ply:i,score:after.score,bestmove:bestSan,continuation,continuationUci:engineLine.slice(0,8)});
+   out.push({san:moves[i],loss:finalLoss,label:finalLabel,actor,ply:i,score:after.score,bestmove:bestSan,continuation,continuationUci:engineLine.slice(0,8)});
   }
   if(runId!==reviewRunId)return;
   try{const db=await supa();if(runId===reviewRunId&&row.id)await db.from('chess_game_history').update({analysis:{moves:out,engine:'Stockfish',depth:10}}).eq('id',row.id);}catch(e){console.warn('Could not cache analysis',e);}
