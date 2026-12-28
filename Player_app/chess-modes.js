@@ -471,10 +471,19 @@ async function review(row){
   if(runId!==reviewRunId)return;
   reviewRows=out;paint();
   const counts={};out.forEach(x=>counts[x.label]=(counts[x.label]||0)+1);
-  const mine=out.filter(x=>x.actor==='You'),theirs=out.filter(x=>x.actor!=='You');
   const accuracyFor=rows=>rows.length?Math.round(rows.reduce((sum,x)=>sum+100*Math.exp(-Math.max(0,x.loss||0)/200),0)/rows.length):null;
-  const mineAccuracy=accuracyFor(mine),opponentAccuracy=accuracyFor(theirs);
-  $('reviewSummary').textContent=(mineAccuracy===null?'':('Your accuracy '+mineAccuracy+'%'))+(opponentAccuracy===null?'':(' · Opponent '+opponentAccuracy+'%'))+' · '+out.length+' moves analysed · '+(counts.Blunder||0)+' blunders · '+(counts.Mistake||0)+' mistakes · '+(counts.Inaccuracy||0)+' inaccuracies';
+  let accuracyText='';
+  if(row.game_type==='local'){
+   const whiteAccuracy=accuracyFor(out.filter(x=>x.actor==='White')),blackAccuracy=accuracyFor(out.filter(x=>x.actor==='Black'));
+   accuracyText=(whiteAccuracy===null?'':'White accuracy '+whiteAccuracy+'%')+(blackAccuracy===null?'':' · Black accuracy '+blackAccuracy+'%');
+   $('reviewFilterMine').classList.add('hidden');
+  }else{
+   const mine=out.filter(x=>x.actor==='You'),theirs=out.filter(x=>x.actor!=='You');
+   const mineAccuracy=accuracyFor(mine),opponentAccuracy=accuracyFor(theirs);
+   $('reviewFilterMine').classList.remove('hidden');
+   accuracyText=(mineAccuracy===null?'':('Your accuracy '+mineAccuracy+'%'))+(opponentAccuracy===null?'':(' · Opponent '+opponentAccuracy+'%'));
+  }
+  $('reviewSummary').textContent=accuracyText+' · '+out.length+' moves analysed · '+(counts.Blunder||0)+' blunders · '+(counts.Mistake||0)+' mistakes · '+(counts.Inaccuracy||0)+' inaccuracies';
   showPly(row,0,out[0]);
   $('reviewPrev').onclick=()=>showPly(row,reviewIndex-1,out[reviewIndex-1]);
   $('reviewNext').onclick=()=>showPly(row,reviewIndex+1,out[reviewIndex+1]);
