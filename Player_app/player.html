@@ -1125,7 +1125,7 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,te
       then visit <code>http://localhost:8080</code>
     </div>
 
-    <nav class="home-tabs" aria-label="Main sections"><button type="button" class="home-tab active" id="puzzlesTab">Puzzles</button><button type="button" class="home-tab" id="matchTab">Play online</button><button type="button" class="home-tab" id="botTab">Play bot</button><button type="button" class="home-tab" id="downloadTab">Android app</button></nav>
+    <nav class="home-tabs" aria-label="Main sections"><button type="button" class="home-tab active" id="puzzlesTab">Puzzles</button><button type="button" class="home-tab" id="matchTab">Play online</button><button type="button" class="home-tab" id="botTab">Play bot</button><button type="button" class="home-tab" id="localTab">Play in person</button><button type="button" class="home-tab" id="downloadTab">Android app</button></nav>
     <div id="botHome" class="hidden"></div>
     <div id="puzzlesHome">
     <div class="home-hero">
@@ -1256,6 +1256,19 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,te
       <div class="bar"><div><button class="ghost" id="communityBack">← Home</button><h2 style="display:inline-block;margin-left:8px">Community puzzles</h2></div><button class="ghost" id="refreshCommunityPuzzles">Refresh</button></div>
       <p class="small muted">Puzzles shared by Chess-sama players.</p>
       <div id="communityPuzzleList" class="community-list" aria-live="polite">Loading community puzzles…</div>
+    </div>
+  </section>
+
+  <section id="localPlayHome" class="hidden">
+    <div class="panel" style="max-width:900px;margin:0 auto">
+      <div class="bar"><button type="button" class="ghost" id="localBack">← Home</button><strong>PLAY IN PERSON</strong><button type="button" id="localFlip">Flip board</button></div>
+      <p>Two players · One device · No account required</p>
+      <div id="localTurn" class="status" aria-live="polite">White to move</div>
+      <div id="localBoard" style="display:grid;grid-template-columns:repeat(8,minmax(0,1fr));width:min(100%,620px);aspect-ratio:1;margin:0 auto;border-radius:10px;overflow:hidden;touch-action:manipulation"></div>
+      <div class="row" style="justify-content:center;margin-top:14px">
+        <button type="button" id="localUndo">Undo move</button><button type="button" id="localRestart">New game</button>
+      </div>
+      <p id="localMoves" class="small muted" style="text-align:center;overflow-wrap:anywhere;margin-top:12px">Moves will appear here.</p>
     </div>
   </section>
 
@@ -3579,6 +3592,74 @@ $('downloadTab').onclick=()=>{
   $('downloadTab').classList.add('active');
 };
 // Bot navigation is owned by chess-modes.js, which also reveals the dynamically-created bot setup panel.
+
+/* =====================================================================
+ *  Local pass-and-play chess (no account or network required)
+ * ===================================================================== */
+let localChess=null, localSelected=null, localFlipped=false, localHistory=[];
+const localGlyph={wk:'♔',wq:'♕',wr:'♖',wb:'♗',wn:'♘',wp:'♙',bk:'♚',bq:'♛',br:'♜',bb:'♝',bn:'♞',bp:'♟'};
+function localStatus(){
+  const el=$('localTurn'); if(!localChess||!el)return;
+  if(localChess.in_checkmate()) el.textContent='Checkmate · '+(localChess.turn()==='w'?'Black':'White')+' wins!';
+  else if(localChess.in_stalemate()) el.textContent='Draw · Stalemate.';
+  else if(localChess.in_draw()) el.textContent='Draw · Game drawn.';
+  else el.textContent=(localChess.turn()==='w'?'White':'Black')+' to move'+(localChess.in_check()?' · Check':'');
+}
+function renderLocalBoard(){
+  if(!localChess)return;
+  const root=$('localBoard');root.innerHTML='';
+  const files='abcdefgh', ranks='12345678';
+  const order=[];
+  for(let r=0;r<8;r++)for(let c=0;c<8;c++){
+    const file=localFlipped?7-c:c, rank=localFlipped?r:7-r;
+    order.push(files[file]+ranks[rank]);
+  }
+  const legal=localSelected?localChess.moves({square:localSelected,verbose:true}).map(m=>m.to):[];
+  order.forEach((square)=>{
+    const file=files.indexOf(square[0]),rank=Number(square[1])-1,p=localChess.get(square);
+    const b=document.createElement('button');b.type='button';
+    b.style.cssText='position:relative;display:flex;align-items:center;justify-content:center;min-width:0;aspect-ratio:1;border:0;border-radius:0;padding:0;line-height:1;font:clamp(25px,8vw,64px) "Segoe UI Symbol","Noto Sans Symbols 2",serif;color:'+(p?.color==='w'?'#fffdf4':'#151515')+';text-shadow:'+(p?.color==='w'?'0 1px 2px #222':'0 0 2px #fff')+';background:'+((file+rank)%2?'#7892a7':'#e9edf3')+';outline:'+(localSelected===square?'4px solid #f3c969':'none')+';outline-offset:-4px';
+    if(p)b.textContent=localGlyph[p.color+p.type];
+    if(legal.includes(square)){const dot=document.createElement('span');dot.style.cssText='position:absolute;width:22%;height:22%;border-radius:50%;background:#173a2c88;pointer-events:none';b.appendChild(dot);}
+    b.setAttribute('aria-label',square+(p?' '+p.type:''));
+    b.onclick=()=>localSquareClick(square);root.appendChild(b);
+  });
+  localStatus();
+  const history=localChess.history();
+  $('localMoves').textContent=history.length?history.reduce((a,m,i)=>a+(i%2===0?(Math.floor(i/2)+1)+'. ':'')+m+' ', ''):'Moves will appear here.';
+  $('localUndo').disabled=!history.length;
+}
+function localSquareClick(square){
+  if(!localChess||localChess.game_over())return;
+  const piece=localChess.get(square);
+  if(localSelected){
+    const options=localChess.moves({square:localSelected,verbose:true}).filter(m=>m.to===square);
+    if(options.length){
+      let promotion;
+      if(options.some(m=>m.flags.includes('p'))){promotion=(prompt('Promote to: q (Queen), r (Rook), b (Bishop), n (Knight)','q')||'q').toLowerCase();if(!['q','r','b','n'].includes(promotion))promotion='q';}
+      const move=localChess.move({from:localSelected,to:square,...(promotion?{promotion}:{})});
+      if(move)localSelected=null;
+      renderLocalBoard();return;
+    }
+  }
+  localSelected=piece&&piece.color===localChess.turn()?square:null;
+  renderLocalBoard();
+}
+function startLocalGame(){localChess=new Chess();localSelected=null;localFlipped=false;renderLocalBoard();}
+$('localTab').onclick=()=>{
+  window.ChessSamaReleasePuzzleEngine?.();window.ChessSamaModes?.releaseEngine();
+  show('localPlayHome');
+  ['puzzlesTab','matchTab','botTab','downloadTab'].forEach(id=>$(id).classList.remove('active'));
+  $('localTab').classList.add('active');
+  startLocalGame();
+};
+$('localBack').onclick=()=>{
+  show('home');$('localTab').classList.remove('active');$('puzzlesTab').classList.add('active');
+  $('puzzlesHome').classList.remove('hidden');$('botHome').classList.add('hidden');$('matchHome').classList.add('hidden');
+};
+$('localFlip').onclick=()=>{localFlipped=!localFlipped;renderLocalBoard();};
+$('localUndo').onclick=()=>{if(localChess){localChess.undo();localSelected=null;renderLocalBoard();}};
+$('localRestart').onclick=()=>{if(confirm('Start a new game? The current game will be lost.'))startLocalGame();};
 
 async function init() {
   loadSettings();
