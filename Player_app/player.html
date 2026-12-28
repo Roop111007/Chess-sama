@@ -1142,6 +1142,7 @@ body:has(#localPlayHome:not(.hidden))>main{max-width:none;width:100%;height:100d
  .local-history{max-height:180px}
 }
 
+.menu-toggle{position:fixed;left:14px;top:14px;z-index:10002;width:46px;height:46px;padding:0;border-radius:12px;background:#17263b;border:1px solid #ffffff30;font-size:24px;font-weight:900}.menu-backdrop{position:fixed;inset:0;z-index:10000;background:#0009}.menu-drawer{position:fixed;z-index:10001;left:0;top:0;bottom:0;width:min(290px,84vw);margin:0;padding:78px 14px 18px;border:0;border-right:1px solid #ffffff25;border-radius:0 18px 18px 0;background:#101b2c;box-shadow:18px 0 55px #0008;display:flex;flex-direction:column;gap:8px;transform:translateX(-110%);transition:transform .22s ease;overflow-y:auto}.menu-drawer.open{transform:translateX(0)}.menu-drawer .home-tab{flex:none;width:100%;min-height:48px;text-align:left;padding:12px 15px;font-size:15px}.menu-heading{position:absolute;top:17px;left:18px;right:14px;display:flex;align-items:center;justify-content:space-between;font-weight:900;letter-spacing:.12em}.menu-heading button{font-size:26px;padding:2px 12px}.home-tabs.menu-drawer{max-width:none}@media(min-width:861px){.menu-toggle{left:max(18px,calc((100vw - 1120px)/2));top:16px}}
 </style>
 </head>
 <body>
@@ -1161,7 +1162,7 @@ body:has(#localPlayHome:not(.hidden))>main{max-width:none;width:100%;height:100d
       then visit <code>http://localhost:8080</code>
     </div>
 
-    <nav class="home-tabs" aria-label="Main sections"><button type="button" class="home-tab active" id="puzzlesTab">Puzzles</button><button type="button" class="home-tab" id="matchTab">Play online</button><button type="button" class="home-tab" id="botTab">Play bot</button><button type="button" class="home-tab" id="localTab">Play in person</button><button type="button" class="home-tab" id="downloadTab">Android app</button></nav>
+    <button type="button" id="menuToggle" class="menu-toggle" aria-label="Open navigation" aria-expanded="false">☰</button><div id="menuBackdrop" class="menu-backdrop hidden"></div><nav id="mainMenu" class="home-tabs menu-drawer" aria-label="Main sections"><div class="menu-heading">MENU <button type="button" id="menuClose" class="ghost" aria-label="Close menu">×</button></div><button type="button" class="home-tab active" id="puzzlesTab">Puzzles</button><button type="button" class="home-tab" id="matchTab">Play online</button><button type="button" class="home-tab" id="botTab">Play bot</button><button type="button" class="home-tab" id="localTab">Play in person</button><button type="button" class="home-tab" id="downloadTab">Android app</button><button type="button" class="home-tab" id="historyTab">History</button></nav>
     <div id="botHome" class="hidden"></div>
     <div id="puzzlesHome">
     <div class="home-hero">
@@ -3647,6 +3648,12 @@ $('downloadTab').onclick=()=>{
   $('downloadTab').classList.add('active');
 };
 // Bot navigation is owned by chess-modes.js, which also reveals the dynamically-created bot setup panel.
+
+
+function setMainMenu(open){const menu=$('mainMenu'),backdrop=$('menuBackdrop'),toggle=$('menuToggle');if(!menu)return;menu.classList.toggle('open',!!open);backdrop?.classList.toggle('hidden',!open);toggle?.setAttribute('aria-expanded',open?'true':'false');}
+$('menuToggle').onclick=()=>setMainMenu(!$('mainMenu').classList.contains('open'));$('menuClose').onclick=()=>setMainMenu(false);$('menuBackdrop').onclick=()=>setMainMenu(false);
+['puzzlesTab','matchTab','botTab','localTab','downloadTab'].forEach(id=>$(id)?.addEventListener('click',()=>setMainMenu(false)));
+$('historyTab').onclick=()=>{setMainMenu(false);window.ChessSamaModes?.openHistory?.();};
 
 /* =====================================================================
  *  Local pass-and-play chess (no account or network required)
