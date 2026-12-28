@@ -3618,7 +3618,7 @@ function renderLocalBoard(){
   order.forEach((square)=>{
     const file=files.indexOf(square[0]),rank=Number(square[1])-1,p=localChess.get(square);
     const b=document.createElement('button');b.type='button';
-    b.style.cssText='position:relative;display:flex;align-items:center;justify-content:center;min-width:0;aspect-ratio:1;border:0;border-radius:0;padding:0;line-height:1;font:clamp(25px,8vw,64px) "Segoe UI Symbol","Noto Sans Symbols 2",serif;color:'+(p?.color==='w'?'#fffdf4':'#151515')+';text-shadow:'+(p?.color==='w'?'0 1px 2px #222':'0 0 2px #fff')+';background:'+((file+rank)%2?'#7892a7':'#e9edf3')+';outline:'+(localSelected===square?'4px solid #f3c969':'none')+';outline-offset:-4px';
+    b.style.cssText='position:relative;display:flex;align-items:center;justify-content:center;min-width:0;aspect-ratio:1;border:0;border-radius:0;padding:0;line-height:1;font:clamp(25px,8vw,64px) "Segoe UI Symbol","Noto Sans Symbols 2",serif;color:'+(p?.color==='w'?'#fffdf4':'#151515')+';text-shadow:'+(p?.color==='w'?'0 1px 2px #222':'0 0 2px #fff')+';background:'+((file+rank)%2?'#e9edf3':'#7892a7')+';outline:'+(localSelected===square?'4px solid #f3c969':'none')+';outline-offset:-4px';
     if(p)b.textContent=localGlyph[p.color+p.type];
     if(legal.includes(square)){const dot=document.createElement('span');dot.style.cssText='position:absolute;width:22%;height:22%;border-radius:50%;background:#173a2c88;pointer-events:none';b.appendChild(dot);}
     b.setAttribute('aria-label',square+(p?' '+p.type:''));
