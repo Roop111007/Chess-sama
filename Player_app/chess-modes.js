@@ -396,7 +396,30 @@ function openNewBotGame(){restoreReviewPanel();resetEngineForNewGame();if(clockT
 function start(){pendingPremove=[];if($('botCancelPremove'))$('botCancelPremove').disabled=true;resetEngineForNewGame();if(clockTimer)clearInterval(clockTimer);lastBotRow=null;$('botPostGame')?.classList.add('hidden');syncBotEvalBar();botReviewPly=0;const custom=$('botTime').value==='custom';const expertMode=localStorage.getItem('chessforge_expertMode')==='1';const secs=custom?Number($('botCustomTime').value):Number($('botTime').value);if(custom&&(!Number.isInteger(secs)||secs<15||secs>3600)){status('Custom time must be between 15 and 3600 seconds.',true);return;}game=new Chess();color=$('botSide').value;selected=null;clockRemaining={w:secs,b:secs};clockStamp=Date.now();if(secs){clockTimer=setInterval(tickClock,250);}else clockTimer=null;const elo=+$('botElo').value;window.__botName=botName(elo);$('botGameTitle').textContent=window.__botName+' vs You';$('botClock').textContent=expertMode&&secs>0?'Expert mode · clocks hidden':secs===0?'Untimed match':custom?('Custom · '+secs+' sec'):$('botTime').selectedOptions[0].textContent;$('learnFeedback').textContent='';$('learnFeedback').className='status learn-result';$('botMoveDrawer').classList.add('hidden');$('botSetup').classList.add('hidden');$('botGamePanel').classList.remove('hidden');$('botGamePanel').classList.add('bot-game-fullscreen');window.ChessSamaReleasePuzzleEngine?.();status('Starting Stockfish engine…');initEngine();render();requestAnimationFrame(applyDesktopBotBoardLayout);if(color==='b'){enqueueTask({type:'bot',elo,fen:game.fen(),generation:gameGeneration});}}
 async function save(rec){const c=await supa(),u=await c.auth.getUser();if(u.error||!u.data.user)throw Error('Authentication unavailable');const row={owner_user_id:u.data.user.id,game_type:rec.type,opponent:rec.opponent,player_color:rec.color,result:rec.result,pgn:rec.pgn,final_fen:rec.fen,moves:rec.moves,analysis:{}};if(rec.matchId)row.match_id=rec.matchId;const {data,error}=await c.from('chess_game_history').insert(row).select('*').single();if(error)throw error;return data;}
 async function finishBot(){if(!game||(!game.game_over()&&!game.__resigned)||game.__saved)return;game.__saved=true;if(clockTimer){clearInterval(clockTimer);clockTimer=null;}const result=game.__resigned?(color==='w'?'0-1':'1-0'):game.in_checkmate()?(game.turn()==='w'?'0-1':'1-0'):game.in_draw()?'1/2-1/2':'*';status('Game finished · saving game…');try{lastBotRow=await save({type:'bot',opponent:window.__botName||'Stockfish',color,result,pgn:game.pgn(),fen:game.fen(),moves:game.history()});status('Game saved. Bot matches do not affect your online rating.');}catch(e){status('Game ended, but could not save it: '+e.message,true);}showPostGame();}
-async function saveOnline(m,c){if(!m||m.status!=='completed'||saved.has(m.id))return;saved.add(m.id);const g=new Chess();(m.moves||[]).forEach(s=>{try{g.move(s);}catch(_){}});let row={id:null,game_type:'online',player_color:c||'w',result:m.result||'*',moves:(m.moves||[]).slice(),pgn:g.pgn(),fen:m.fen};try{row=await save({type:'online',matchId:m.id,opponent:'Online opponent',color:c||'w',result:m.result||'*',pgn:g.pgn(),fen:m.fen,moves:m.moves||[]});const rating=await applyRating(m.id,'online');$('onlineStatus').textContent+=' · Rating '+(rating.delta>0?'+':'')+rating.delta+' → '+rating.rating_after;}catch(e){console.warn('History save/rating failed',e);$('onlineStatus').textContent+=' · Game ended; could not save history.';}showSharedPostGame(row,'Online game finished',m.result==='1/2-1/2'?'Draw':m.result==='1-0'?(c==='w'?'You won':'You lost'):m.result==='0-1'?(c==='b'?'You won':'You lost'):'Game completed');}
+async function saveLocal(row){
+ if(!row||row.game_type!=='local')throw Error('Invalid local game record.');
+ if(row.id)return row;
+ const savedRow=await save({type:'local',opponent:'Play in Person',color:'w',result:row.result||'*',pgn:row.pgn||'',fen:row.fen||row.final_fen||'',moves:(row.moves||[]).slice()});
+ return savedRow;
+}
+async function saveOnline(m,c){
+ if(!m||m.status!=='completed'||saved.has(m.id))return;
+ saved.add(m.id);
+ const g=new Chess();(m.moves||[]).forEach(s=>{try{g.move(s);}catch(_){}});
+ let row={id:null,game_type:'online',player_color:c||'w',result:m.result||'*',moves:(m.moves||[]).slice(),pgn:g.pgn(),fen:m.fen};
+ try{
+  row=await save({type:'online',matchId:m.id,opponent:'Online opponent',color:c||'w',result:m.result||'*',pgn:g.pgn(),fen:m.fen,moves:m.moves||[]});
+ }catch(e){
+  saved.delete(m.id);
+  console.warn('Online game history save failed',e);
+  $('onlineStatus').textContent+=' · Game ended; history save failed: '+e.message;
+ }
+ if(row.id){
+  try{const rating=await applyRating(m.id,'online');$('onlineStatus').textContent+=' · Rating '+(rating.delta>0?'+':'')+rating.delta+' → '+rating.rating_after;}
+  catch(e){console.warn('Online rating update failed',e);$('onlineStatus').textContent+=' · History saved; rating update failed.';}
+ }
+ showSharedPostGame(row,'Online game finished',m.result==='1/2-1/2'?'Draw':m.result==='1-0'?(c==='w'?'You won':'You lost'):m.result==='0-1'?(c==='b'?'You won':'You lost'):'Game completed');
+}
 function showSharedPostGame(row,titleText,resultText){
  let modal=$('sharedGameOverModal');
  if(!modal){
@@ -413,7 +436,7 @@ function showSharedPostGame(row,titleText,resultText){
  modal.__row=row;$('sharedGameOverTitle').textContent=titleText||'Game finished';$('sharedGameOverSummary').textContent=resultText||'Game completed';modal.classList.remove('hidden');
 }
 function openHistory(){document.querySelectorAll('main > section').forEach(s=>s.classList.add('hidden'));$('home').classList.remove('hidden');$('puzzlesHome').classList.add('hidden');$('matchHome').classList.add('hidden');$('botHome').classList.remove('hidden');['onlineGame','botSetup','botGamePanel','reviewPanel','ratingPanel'].forEach(id=>$(id)?.classList.add('hidden'));$('historyPanel').classList.remove('hidden');document.querySelectorAll('.home-tab').forEach(b=>b.classList.remove('active'));$('historyTab')?.classList.add('active');history();}
-async function history(){const box=$('historyList');box.textContent='Loading…';try{const c=await supa(),q=await c.from('chess_game_history').select('*').order('played_at',{ascending:false}).limit(100);if(q.error)throw q.error;box.innerHTML='';if(!q.data.length){box.textContent='No completed games yet.';return;}q.data.forEach(row=>{const card=el('div',undefined,'panel');card.style.margin='8px 0';card.append(el('strong',(row.game_type==='bot'?'Vs Stockfish':'Online game')+' · '+row.result));card.append(el('p',new Date(row.played_at).toLocaleString()+' · '+(row.moves||[]).length+' half-moves','small muted'));const b=el('button','Review game','primary');b.onclick=()=>review(row);card.append(b);box.append(card);});}catch(e){box.textContent='Could not load history: '+e.message;}}
+async function history(){const box=$('historyList');box.textContent='Loading…';try{const c=await supa(),q=await c.from('chess_game_history').select('*').order('played_at',{ascending:false}).limit(100);if(q.error)throw q.error;box.innerHTML='';if(!q.data.length){box.textContent='No completed games yet.';return;}q.data.forEach(row=>{const card=el('div',undefined,'panel');card.style.margin='8px 0';const gameLabel=row.game_type==='bot'?'Vs '+(row.opponent||'Stockfish'):row.game_type==='local'?'Play in Person':'Online game';card.append(el('strong',gameLabel+' · '+row.result));card.append(el('p',new Date(row.played_at).toLocaleString()+' · '+(row.moves||[]).length+' half-moves','small muted'));const b=el('button','Review game','primary');b.onclick=()=>review(row);card.append(b);box.append(card);});}catch(e){box.textContent='Could not load history: '+e.message;}}
 
 let reviewOriginalParent=null,reviewOriginalNext=null;
 function openReviewPanel(){
@@ -545,6 +568,6 @@ $('botTab').onclick=()=>{window.ChessSamaReleasePuzzleEngine?.();document.queryS
 $('puzzlesTab').addEventListener('click',()=>{window.ChessSamaModes?.releaseEngine();$('botHome').classList.add('hidden');$('botTab').classList.remove('active');});
 $('matchTab').addEventListener('click',()=>{window.ChessSamaReleasePuzzleEngine?.();window.ChessSamaModes?.releaseEngine();$('botHome').classList.add('hidden');$('botTab').classList.remove('active');});}
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&pendingPremove.length&&$('botGamePanel')&&!$('botGamePanel').classList.contains('hidden')){pendingPremove=[];selected=null;render();$('learnFeedback').textContent='Premove queue cancelled.';e.preventDefault();}});
-window.ChessSamaModes={saveOnline,releaseEngine,openHistory,showPostGame:showSharedPostGame,refreshBoards:()=>{if(game)drawBoard($('botBoard'),game,selected,color==='w',clickSquare);if(reviewGame&&reviewRows.length)showPly(reviewGame,reviewIndex,reviewRows[reviewIndex]);}};
+window.ChessSamaModes={saveOnline,saveLocal,releaseEngine,openHistory,showPostGame:showSharedPostGame,refreshBoards:()=>{if(game)drawBoard($('botBoard'),game,selected,color==='w',clickSquare);if(reviewGame&&reviewRows.length)showPly(reviewGame,reviewIndex,reviewRows[reviewIndex]);}};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',addUi);else addUi();
 })();
