@@ -396,23 +396,28 @@ function openNewBotGame(){restoreReviewPanel();resetEngineForNewGame();if(clockT
 function start(){pendingPremove=[];if($('botCancelPremove'))$('botCancelPremove').disabled=true;resetEngineForNewGame();if(clockTimer)clearInterval(clockTimer);lastBotRow=null;$('botPostGame')?.classList.add('hidden');syncBotEvalBar();botReviewPly=0;const custom=$('botTime').value==='custom';const expertMode=localStorage.getItem('chessforge_expertMode')==='1';const secs=custom?Number($('botCustomTime').value):Number($('botTime').value);if(custom&&(!Number.isInteger(secs)||secs<15||secs>3600)){status('Custom time must be between 15 and 3600 seconds.',true);return;}game=new Chess();color=$('botSide').value;selected=null;clockRemaining={w:secs,b:secs};clockStamp=Date.now();if(secs){clockTimer=setInterval(tickClock,250);}else clockTimer=null;const elo=+$('botElo').value;window.__botName=botName(elo);$('botGameTitle').textContent=window.__botName+' vs You';$('botClock').textContent=expertMode&&secs>0?'Expert mode · clocks hidden':secs===0?'Untimed match':custom?('Custom · '+secs+' sec'):$('botTime').selectedOptions[0].textContent;$('learnFeedback').textContent='';$('learnFeedback').className='status learn-result';$('botMoveDrawer').classList.add('hidden');$('botSetup').classList.add('hidden');$('botGamePanel').classList.remove('hidden');$('botGamePanel').classList.add('bot-game-fullscreen');window.ChessSamaReleasePuzzleEngine?.();status('Starting Stockfish engine…');initEngine();render();requestAnimationFrame(applyDesktopBotBoardLayout);if(color==='b'){enqueueTask({type:'bot',elo,fen:game.fen(),generation:gameGeneration});}}
 async function save(rec){const c=await supa(),u=await c.auth.getUser();if(u.error||!u.data.user)throw Error('Authentication unavailable');const row={owner_user_id:u.data.user.id,game_type:rec.type,opponent:rec.opponent,player_color:rec.color,result:rec.result,pgn:rec.pgn,final_fen:rec.fen,moves:rec.moves,analysis:{}};if(rec.matchId)row.match_id=rec.matchId;const {data,error}=await c.from('chess_game_history').insert(row).select('*').single();if(error)throw error;return data;}
 async function finishBot(){if(!game||(!game.game_over()&&!game.__resigned)||game.__saved)return;game.__saved=true;if(clockTimer){clearInterval(clockTimer);clockTimer=null;}const result=game.__resigned?(color==='w'?'0-1':'1-0'):game.in_checkmate()?(game.turn()==='w'?'0-1':'1-0'):game.in_draw()?'1/2-1/2':'*';status('Game finished · saving game…');try{lastBotRow=await save({type:'bot',opponent:window.__botName||'Stockfish',color,result,pgn:game.pgn(),fen:game.fen(),moves:game.history()});status('Game saved. Bot matches do not affect your online rating.');}catch(e){status('Game ended, but could not save it: '+e.message,true);}showPostGame();}
+const PENDING_HISTORY_KEY='chesssama_pending_game_history_v1';
+function readPendingHistory(){try{const rows=JSON.parse(localStorage.getItem(PENDING_HISTORY_KEY)||'[]');return Array.isArray(rows)?rows:[];}catch(_){return[];}}
+function queueHistoryFallback(row){const rows=readPendingHistory();const key=row.match_id?'match:'+row.match_id:'local:'+String(row.game_type)+':'+String(row.pgn||'').slice(-80)+':'+String(row.played_at||Date.now());if(!rows.some(x=>x.__history_key===key)){rows.unshift({...row,id:row.id||null,__history_key:key,__local_only:true,played_at:row.played_at||new Date().toISOString()});try{localStorage.setItem(PENDING_HISTORY_KEY,JSON.stringify(rows.slice(0,100)));}catch(_){}}return rows.find(x=>x.__history_key===key)||row;}
 async function saveLocal(row){
  if(!row||row.game_type!=='local')throw Error('Invalid local game record.');
  if(row.id)return row;
- const savedRow=await save({type:'local',opponent:'Play in Person',color:'w',result:row.result||'*',pgn:row.pgn||'',fen:row.fen||row.final_fen||'',moves:(row.moves||[]).slice()});
- return savedRow;
+ const record={id:null,game_type:'local',opponent:'Play in Person',player_color:'w',result:row.result||'*',pgn:row.pgn||'',final_fen:row.fen||row.final_fen||'',fen:row.fen||row.final_fen||'',moves:(row.moves||[]).slice(),played_at:new Date().toISOString()};
+ try{return await save({type:'local',opponent:'Play in Person',color:'w',result:record.result,pgn:record.pgn,fen:record.final_fen,moves:record.moves});}
+ catch(error){console.error('Cloud history save failed; keeping game on this device.',error);return queueHistoryFallback(record);}
 }
 async function saveOnline(m,c){
  if(!m||m.status!=='completed'||saved.has(m.id))return;
  saved.add(m.id);
- const g=new Chess();(m.moves||[]).forEach(s=>{try{g.move(s);}catch(_){}});
- let row={id:null,game_type:'online',player_color:c||'w',result:m.result||'*',moves:(m.moves||[]).slice(),pgn:g.pgn(),fen:m.fen};
+ const g=new Chess();(m.moves||[]).forEach(s=>{try{g.move(s);}catch(e){console.warn('Invalid SAN move in completed online match',s,e);}});
+ const record={id:null,game_type:'online',opponent:'Online opponent',match_id:m.id,player_color:c||'w',result:m.result||'*',moves:(m.moves||[]).slice(),pgn:g.pgn(),final_fen:m.fen,fen:m.fen,played_at:m.updated_at||new Date().toISOString()};
+ let row=record;
  try{
   row=await save({type:'online',matchId:m.id,opponent:'Online opponent',color:c||'w',result:m.result||'*',pgn:g.pgn(),fen:m.fen,moves:m.moves||[]});
  }catch(e){
-  saved.delete(m.id);
-  console.warn('Online game history save failed',e);
-  $('onlineStatus').textContent+=' · Game ended; history save failed: '+e.message;
+  row=queueHistoryFallback(record);
+  console.warn('Online cloud history save failed; keeping game on this device.',e);
+  const node=$('onlineStatus');if(node)node.textContent='Game ended · saved to this device only (cloud save failed: '+e.message+')';
  }
  if(row.id){
   try{const rating=await applyRating(m.id,'online');$('onlineStatus').textContent+=' · Rating '+(rating.delta>0?'+':'')+rating.delta+' → '+rating.rating_after;}
@@ -436,7 +441,7 @@ function showSharedPostGame(row,titleText,resultText){
  modal.__row=row;$('sharedGameOverTitle').textContent=titleText||'Game finished';$('sharedGameOverSummary').textContent=resultText||'Game completed';modal.classList.remove('hidden');
 }
 function openHistory(){document.querySelectorAll('main > section').forEach(s=>s.classList.add('hidden'));$('home').classList.remove('hidden');$('puzzlesHome').classList.add('hidden');$('matchHome').classList.add('hidden');$('botHome').classList.remove('hidden');['onlineGame','botSetup','botGamePanel','reviewPanel','ratingPanel'].forEach(id=>$(id)?.classList.add('hidden'));$('historyPanel').classList.remove('hidden');document.querySelectorAll('.home-tab').forEach(b=>b.classList.remove('active'));$('historyTab')?.classList.add('active');history();}
-async function history(){const box=$('historyList');box.textContent='Loading…';try{const c=await supa(),q=await c.from('chess_game_history').select('*').order('played_at',{ascending:false}).limit(100);if(q.error)throw q.error;box.innerHTML='';if(!q.data.length){box.textContent='No completed games yet.';return;}q.data.forEach(row=>{const card=el('div',undefined,'panel');card.style.margin='8px 0';const gameLabel=row.game_type==='bot'?'Vs '+(row.opponent||'Stockfish'):row.game_type==='local'?'Play in Person':'Online game';card.append(el('strong',gameLabel+' · '+row.result));card.append(el('p',new Date(row.played_at).toLocaleString()+' · '+(row.moves||[]).length+' half-moves','small muted'));const b=el('button','Review game','primary');b.onclick=()=>review(row);card.append(b);box.append(card);});}catch(e){box.textContent='Could not load history: '+e.message;}}
+async function history(){const box=$('historyList');box.textContent='Loading…';try{let cloudRows=[];try{const c=await supa(),q=await c.from('chess_game_history').select('*').order('played_at',{ascending:false}).limit(100);if(q.error)throw q.error;cloudRows=q.data||[];}catch(error){console.warn('Cloud history unavailable; showing device history.',error);if(!readPendingHistory().length)throw error;}const pending=readPendingHistory();const ids=new Set(cloudRows.map(x=>x.match_id?'match:'+x.match_id:'id:'+x.id));const rows=[...cloudRows,...pending.filter(x=>!ids.has(x.match_id?'match:'+x.match_id:'id:'+x.id))].sort((a,b)=>new Date(b.played_at||0)-new Date(a.played_at||0)).slice(0,100);box.innerHTML='';if(!rows.length){box.textContent='No completed games yet.';return;}rows.forEach(row=>{const card=el('div',undefined,'panel');card.style.margin='8px 0';const gameLabel=row.game_type==='bot'?'Vs '+(row.opponent||'Stockfish'):row.game_type==='local'?'Play in Person':'Online game';card.append(el('strong',gameLabel+' · '+row.result));card.append(el('p',new Date(row.played_at).toLocaleString()+' · '+(row.moves||[]).length+' half-moves','small muted'));const b=el('button','Review game','primary');b.onclick=()=>review(row);card.append(b);box.append(card);});}catch(e){box.textContent='Could not load history: '+e.message;}}
 
 let reviewOriginalParent=null,reviewOriginalNext=null;
 function openReviewPanel(){
@@ -463,7 +468,9 @@ async function review(row){
  $('reviewSummary').textContent='Opening game review…';
  $('reviewRating').textContent=lastRatingUpdate&&((row.game_type==='online'?row.match_id:row.id)===lastRatedGameId)?'Rating update: '+lastRatingUpdate.rating_before+' → '+lastRatingUpdate.rating_after+' ('+(lastRatingUpdate.delta>0?'+':'')+lastRatingUpdate.delta+')':'';
  const g=new Chess(),fens=[g.fen()],sides=[],moves=[];
- for(const san of row.moves||[]){sides.push(g.turn());try{g.move(san);moves.push(san);fens.push(g.fen());}catch(_){break;}}
+ let sourceMoves=Array.isArray(row.moves)?row.moves.slice():[];
+ if(!sourceMoves.length&&row.pgn){try{const parsed=new Chess();if(parsed.load_pgn(row.pgn)){sourceMoves=parsed.history();}}catch(_){}}
+ for(const san of sourceMoves){sides.push(g.turn());try{const played=g.move(san);if(!played)break;moves.push(played.san);fens.push(g.fen());}catch(_){break;}}
  if(!moves.length){$('reviewSummary').textContent='This game has no moves to review.';return;}
  let out=moves.map((san,ply)=>({san,loss:0,label:'Analysing',ply,score:0,bestmove:'',continuation:[]}));
  reviewRows=out;
@@ -472,6 +479,8 @@ async function review(row){
  paint();showPly(row,0,out[0]);
  $('reviewSummary').textContent='Game review opened · finding the best move and continuation for every position…';
  try{
+  if(engineFailed){releaseEngine();engineFailed=false;}
+  if(worker&&!ready&&!busy){try{worker.terminate();}catch(_){}worker=null;task=null;taskQueue.length=0;}
   initEngine();
   const positions=[];
   for(let i=0;i<fens.length;i++){
