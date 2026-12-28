@@ -3724,7 +3724,7 @@ function localRenderBoard(){
   $('localReviewPrev').disabled=localReviewPly===0;$('localReviewNext').disabled=localReviewPly>=localHistory.length;
  }
 }
-function localSquareClick(square){
+async function localSquareClick(square){
  if(!localChess||localChess.game_over()||localReviewing)return;
  const piece=localChess.get(square);
  if(localSelected){
@@ -3732,7 +3732,7 @@ function localSquareClick(square){
   if(options.length){
    let promotion='q';if(options.some(m=>m.flags.includes('p'))){promotion=(prompt('Promote to: q (Queen), r (Rook), b (Bishop), n (Knight)','q')||'q').toLowerCase();if(!['q','r','b','n'].includes(promotion))promotion='q';}
    const move=localChess.move({from:localSelected,to:square,promotion});if(move){localHistory.push({san:move.san,fen:localChess.fen()});localSelected=null;}
-   localRenderBoard();if(move&&localChess.game_over()&&!localPostGameShown){localPostGameShown=true;const result=localChess.in_checkmate()?(localChess.turn()==='w'?'0-1':'1-0'):'1/2-1/2';const row={id:null,game_type:'local',player_color:'w',result,moves:localHistory.map(x=>x.san),pgn:localChess.pgn(),fen:localChess.fen()};window.ChessSamaModes?.showPostGame?.(row,'Play in Person game finished',localChess.in_checkmate()?'Checkmate · '+(localChess.turn()==='w'?'Black':'White')+' wins':'Draw · '+(localChess.in_stalemate()?'Stalemate':'Game drawn'));}return;
+   localRenderBoard();if(move&&localChess.game_over()&&!localPostGameShown){localPostGameShown=true;const result=localChess.in_checkmate()?(localChess.turn()==='w'?'0-1':'1-0'):'1/2-1/2';let row={id:null,game_type:'local',player_color:'w',result,moves:localHistory.map(x=>x.san),pgn:localChess.pgn(),fen:localChess.fen()};try{row=await window.ChessSamaModes?.saveLocal?.(row)||row;}catch(e){console.error('Could not save Play in Person game:',e);const status=$('localStatus');if(status)status.textContent='Game finished, but history could not be saved: '+e.message;}window.ChessSamaModes?.showPostGame?.(row,'Play in Person game finished',localChess.in_checkmate()?'Checkmate · '+(localChess.turn()==='w'?'Black':'White')+' wins':'Draw · '+(localChess.in_stalemate()?'Stalemate':'Game drawn'));}return;
   }
  }
  localSelected=piece&&piece.color===localChess.turn()?square:null;localRenderBoard();
