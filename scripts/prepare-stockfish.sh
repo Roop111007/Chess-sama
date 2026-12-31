@@ -7,7 +7,7 @@ BASE_URL="https://github.com/nmrugg/stockfish.js/releases/download/v${VERSION}"
 DEST="Player_app/stockfish"
 mkdir -p "${DEST}"
 
-rm -f "${DEST}/stockfish-19-lite-single.js" "${DEST}/stockfish-19-lite-single.wasm"
+# Keep the committed Lite single-threaded engine available as a fallback.
 
 curl --fail --location --retry 3 --retry-all-errors \
   "${BASE_URL}/stockfish-19-single.js" \
