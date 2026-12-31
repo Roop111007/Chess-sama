@@ -3,7 +3,7 @@
 const $ = id => document.getElementById(id);
 const URL_BASE='https://sbhznkcdtqvdmlltvyqy.supabase.co';
 const KEY='sb_publishable_np3kLhsYXPG1Sr_fzp0zsA_5e5AWe2t';
-let client, worker, ready=false, busy=false, engineFailed=false, task=null, taskQueue=[], game=null, color='w', selected=null, pendingPremove=[], saved=new Set(), reviewGame=null, lastBotRow=null, lastRatingUpdate=null, lastRatedGameId=null, clockTimer=null, searchTimer=null, startupTimer=null, clockRemaining={w:0,b:0}, clockStamp=0, gameGeneration=0, resetting=false, dragStartSquare=null, suppressBoardClickUntil=0;
+let client, worker, ready=false, busy=false, engineFailed=false, engineFallbackTried=false, task=null, taskQueue=[], game=null, color='w', selected=null, pendingPremove=[], saved=new Set(), reviewGame=null, lastBotRow=null, lastRatingUpdate=null, lastRatedGameId=null, clockTimer=null, searchTimer=null, startupTimer=null, clockRemaining={w:0,b:0}, clockStamp=0, gameGeneration=0, resetting=false, dragStartSquare=null, suppressBoardClickUntil=0;
 function el(tag, text, cls){const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;}
 async function supa(){if(!window.supabase)throw Error('Supabase did not load');if(!client)client=window.supabase.createClient(URL_BASE,KEY);let s=await client.auth.getSession();if(s.error)throw s.error;if(!s.data.session){let a=await client.auth.signInAnonymously();if(a.error)throw a.error;}return client;}
 function status(t,bad){const n=$('botStatus');if(n){n.textContent=t;n.style.color=bad?'#ff8585':'';}}
@@ -23,7 +23,7 @@ function failEngine(reason, sourceWorker){
 }
 function initEngine(){
   if(worker||engineFailed)return;
-  const js=new URL('./stockfish/stockfish-19-single.js',location.href).href;
+  const js=new URL(engineFallbackTried?'./stockfish/stockfish-19-lite-single.js':'./stockfish/stockfish-19-single.js',location.href).href;
   status('Loading Stockfish engine…');
   let instance=null;
   try{
@@ -111,7 +111,15 @@ function initEngine(){
       }
     };
     instance.onerror=e=>{
-      failEngine('Stockfish worker error: '+(e.message||'engine worker could not start')+'. Using legal moves.',instance);
+      if(!engineFallbackTried){
+        engineFallbackTried=true;
+        try{instance.terminate();}catch(_){}
+        if(worker===instance)worker=null;
+        ready=false;busy=false;task=null;
+        initEngine();
+        return;
+      }
+      failEngine('Stockfish worker error: '+(e.message||'engine worker could not start')+'. Analysis is unavailable.',instance);
     };
     instance.onmessageerror=()=>{
       failEngine('Stockfish sent an unreadable response. Using legal moves.',instance);
