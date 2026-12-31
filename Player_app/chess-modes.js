@@ -23,7 +23,7 @@ function failEngine(reason, sourceWorker){
 }
 function initEngine(){
   if(worker||engineFailed)return;
-  const js=new URL(engineFallbackTried?'./stockfish/stockfish-19-lite-single.js':'./stockfish/stockfish-19-single.js',location.href).href;
+  const js=new URL(engineFallbackTried?'./stockfish/stockfish-19-single.js':'./stockfish/stockfish-19-lite-single.js',location.href).href;
   status('Loading Stockfish engine…');
   let instance=null;
   try{
@@ -212,7 +212,7 @@ function run(){
       status('Stockfish search timed out.',true);
       run();
     }
-  },runningTask.type==='review'?25000:12000);
+  },runningTask.type==='review'?60000:12000);
   try{
     if(runningTask.type==='bot'){
       const elo=+runningTask.elo||800;
