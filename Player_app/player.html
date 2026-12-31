@@ -2422,7 +2422,7 @@ function initStockfish() {
   if (!window.Worker) { showEngineLine('Engine unavailable: Web Workers not supported.'); return; }
   try {
     // Stockfish.js resolves its matching WASM file beside the worker script.
-    const js = new URL((engineFallbackTried ? './stockfish/stockfish-19-lite-single.js' : './stockfish/stockfish-19-single.js'), location.href).href;
+    const js = new URL((engineFallbackTried ? './stockfish/stockfish-19-single.js' : './stockfish/stockfish-19-lite-single.js'), location.href).href;
     engineWorker = new Worker(js);
   } catch (e) {
     showEngineLine('Engine failed to start: ' + (e.message || e));
