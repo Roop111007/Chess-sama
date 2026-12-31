@@ -1761,6 +1761,7 @@ let engineHL = null; // {from,to} highlighted on the board
 
 // engine
 let engineWorker = null;
+let engineFallbackTried = false;
 let engineReady = false;
 let engineBest = null;
 let engineSearching = false;
@@ -2421,7 +2422,7 @@ function initStockfish() {
   if (!window.Worker) { showEngineLine('Engine unavailable: Web Workers not supported.'); return; }
   try {
     // Stockfish.js resolves its matching WASM file beside the worker script.
-    const js = new URL('./stockfish/stockfish-19-single.js', location.href).href;
+    const js = new URL((engineFallbackTried ? './stockfish/stockfish-19-lite-single.js' : './stockfish/stockfish-19-single.js'), location.href).href;
     engineWorker = new Worker(js);
   } catch (e) {
     showEngineLine('Engine failed to start: ' + (e.message || e));
@@ -2479,7 +2480,18 @@ function initStockfish() {
     }
   };
   engineWorker.onerror = e => {
-    showEngineLine('Engine error: ' + (e.message || 'worker failed to load (check stockfish/ files)'));
+    if (!engineFallbackTried) {
+      engineFallbackTried = true;
+      const failedWorker = engineWorker;
+      engineWorker = null;
+      engineReady = false;
+      engineSearching = false;
+      engineStopping = false;
+      try { failedWorker?.terminate(); } catch (_) {}
+      initStockfish();
+      return;
+    }
+    showEngineLine('Engine error: ' + (e.message || 'both Stockfish builds failed to load'));
     engineReady = false;
   };
   engineWorker.postMessage('uci');
